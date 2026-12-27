@@ -36,9 +36,9 @@ const SHOWN = 8;
           <p class="lead">{{ service()!.name }}, {{ duration(service()!.durationMinutes) }}, {{ price(service()!.priceCents) }}</p>
           <form class="fields" (ngSubmit)="book()">
             <label>Seu nome <input name="name" autocomplete="name" [(ngModel)]="name" required maxlength="80"></label>
-            <label>Celular <input name="phone" type="tel" autocomplete="tel" [(ngModel)]="phone" required placeholder="(48) 90000-0000"></label>
+            <label>Celular <input name="phone" type="tel" autocomplete="tel" [(ngModel)]="phone" required placeholder="(48) 90000-0000" [attr.aria-describedby]="problem() ? 'erro' : null"></label>
             <p>A barbearia usa seu celular só para falar deste horário.</p>
-            @if (problem()) { <p class="problem" role="alert">{{ problem() }}</p> }
+            @if (problem()) { <p id="erro" class="problem" role="alert">{{ problem() }}</p> }
             <button class="btn" [disabled]="busy()">Agendar</button>
           </form>
         } @else {
@@ -61,7 +61,8 @@ const SHOWN = 8;
               }
             </div>
             @if (ruler(); as r) { <nr-ruler [from]="r.from" [to]="r.to" [marks]="r.marks" /> }
-            <div class="times" aria-live="polite" [attr.aria-busy]="times() === null">
+            <p class="sr" role="status">{{ times() === null ? '' : times()!.length + ' horários livres' }}</p>
+            <div class="times">
               @for (part of parts(); track part.name) {
                 <div role="group" [attr.aria-label]="part.name">
                   <h3>{{ part.name }}</h3>

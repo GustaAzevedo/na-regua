@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { OwnerHeader } from '../account/owner-header';
@@ -10,7 +10,8 @@ import { Shop } from '../shop/shop';
 import { Shops } from '../shop/shops';
 import { Appointment, Day, dayRange, Days, endOf, nextUp, startOf } from './day';
 
-const STEP = 20;
+/** 15 minutes. Leaves at least 24 px to tap on the shortest appointment. */
+const STEP = 28;
 
 @Component({
   selector: 'nr-agenda',
@@ -19,7 +20,7 @@ const STEP = 20;
     <nr-owner-header [shop]="shop()?.profile?.name" />
     <main class="wide">
       @if (day(); as current) {
-        <h1>{{ longDate(current.date) }}</h1>
+        <h1 aria-live="polite">{{ longDate(current.date) }}</h1>
         <div class="actions">
           <button type="button" class="btn second" (click)="move(-1)">Dia anterior</button>
           <button type="button" class="btn second" (click)="load(null)">Hoje</button>
@@ -37,11 +38,11 @@ const STEP = 20;
                 <a [href]="'tel:' + one.customerPhone">{{ phone(one.customerPhone) }}</a></p>
               @if (one.status === 'BOOKED') {
                 <div class="actions">
-                  @if (started(one)) { <button type="button" class="btn" [disabled]="busy()" (click)="complete(one)">Concluir atendimento</button> }
+                  <button type="button" class="btn" [disabled]="busy() || !started(one)" (click)="complete(one)">Concluir atendimento</button>
                   @if (confirming()) {
                     <button type="button" class="btn danger" [disabled]="busy()" (click)="cancel(one)">Cancelar mesmo</button>
-                    <button type="button" class="btn second" (click)="confirming.set(false)">Manter</button>
-                  } @else { <button type="button" class="btn second" (click)="confirming.set(true)">Cancelar horário</button> }
+                    <button type="button" class="btn second" #keep (click)="ask(false)">Manter</button>
+                  } @else { <button type="button" class="btn second" #cancelButton (click)="ask(true)">Cancelar horário</button> }
                 </div>
                 @if (!started(one)) { <p>Dá para concluir a partir das {{ shortTime(one.startsAt) }}.</p> }
               }
@@ -93,6 +94,9 @@ export class Agenda {
   protected readonly confirming = signal(false);
   private readonly picked = signal<string | null>(null);
   private readonly now = signal({ date: '', time: '00:00' });
+  private readonly injector = inject(Injector);
+  private readonly keep = viewChild<ElementRef<HTMLElement>>('keep');
+  private readonly cancelButton = viewChild<ElementRef<HTMLElement>>('cancelButton');
   private request = 0;
 
   protected readonly active = computed(() => this.day()?.appointments.filter((one) => one.status !== 'CANCELED') ?? []);
@@ -139,6 +143,12 @@ export class Agenda {
 
   protected phone(digits: string): string {
     return digits.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
+  }
+
+  protected ask(open: boolean) {
+    this.confirming.set(open);
+    // The pressed button is replaced, so the focus goes to the safe choice.
+    afterNextRender(() => (open ? this.keep() : this.cancelButton())?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected select(one: Appointment) {

@@ -1,4 +1,4 @@
-import { suggestSlug, toDayForms, toPeriods } from './shop';
+import { quarterHours, suggestSlug, toDayForms, toPeriods } from './shop';
 
 describe('shop hours form', () => {
   it('keeps a lunch break when it goes to the form and back', () => {
@@ -18,6 +18,11 @@ describe('shop hours form', () => {
 
   it('sends nothing for closed days', () => {
     expect(toPeriods(toDayForms([]))).toEqual([]);
+  });
+
+  it('offers every quarter hour and never hides a saved time', () => {
+    expect(quarterHours('18:00')).toHaveLength(96);
+    expect(quarterHours('23:59').at(-1)).toBe('23:59');
   });
 
   it('suggests an address that works in a link', () => {

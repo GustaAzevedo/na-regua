@@ -66,3 +66,11 @@ export function suggestSlug(name: string): string {
   return name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-+|-+$/g, '');
 }
+
+const QUARTERS = Array.from({ length: 96 }, (_, i) =>
+  `${String(Math.floor(i / 4)).padStart(2, '0')}:${String((i % 4) * 15).padStart(2, '0')}`);
+
+/** 00:00 to 23:45, plus the current value when it was saved outside the quarters. */
+export function quarterHours(current: LocalTime): LocalTime[] {
+  return QUARTERS.includes(current) ? QUARTERS : [...QUARTERS, current].sort();
+}

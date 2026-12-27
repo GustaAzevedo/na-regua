@@ -5,7 +5,7 @@ import { OwnerHeader } from '../account/owner-header';
 import { parsePrice, price } from '../shared/money';
 import { problemCode, problemText } from '../shared/problem';
 import { duration, Weekday } from '../shared/time';
-import { DayForm, Profile, Shop, suggestSlug, toDayForms, toPeriods } from './shop';
+import { DayForm, Profile, Shop, quarterHours, suggestSlug, toDayForms, toPeriods } from './shop';
 import { Shops } from './shops';
 
 type Section = 'profile' | 'services' | 'hours';
@@ -63,12 +63,12 @@ type Section = 'profile' | 'services' | 'hours';
                   <legend class="sr">{{ names[day.day] }}</legend>
                   <label class="check"><input type="checkbox" [name]="day.day + 'open'" [(ngModel)]="day.open"> {{ names[day.day] }}</label>
                   @if (day.open) {
-                    <span class="times"><input type="time" step="900" [name]="day.day + 'opens'" [(ngModel)]="day.opens" aria-label="Abre"> às
-                      <input type="time" step="900" [name]="day.day + 'closes'" [(ngModel)]="day.closes" aria-label="Fecha"></span>
+                    <span class="times"><select [name]="day.day + 'opens'" [(ngModel)]="day.opens" aria-label="Abre">@for (time of times(day.opens); track time) { <option>{{ time }}</option> }</select> às
+                      <select [name]="day.day + 'closes'" [(ngModel)]="day.closes" aria-label="Fecha">@for (time of times(day.closes); track time) { <option>{{ time }}</option> }</select></span>
                     <label class="check"><input type="checkbox" [name]="day.day + 'break'" [(ngModel)]="day.hasBreak"> Intervalo</label>
                     @if (day.hasBreak) {
-                      <span class="times"><input type="time" step="900" [name]="day.day + 'bs'" [(ngModel)]="day.breakStart" aria-label="Início do intervalo"> às
-                        <input type="time" step="900" [name]="day.day + 'be'" [(ngModel)]="day.breakEnd" aria-label="Fim do intervalo"></span>
+                      <span class="times"><select [name]="day.day + 'bs'" [(ngModel)]="day.breakStart" aria-label="Início do intervalo">@for (time of times(day.breakStart); track time) { <option>{{ time }}</option> }</select> às
+                        <select [name]="day.day + 'be'" [(ngModel)]="day.breakEnd" aria-label="Fim do intervalo">@for (time of times(day.breakEnd); track time) { <option>{{ time }}</option> }</select></span>
                     }
                   } @else { <span>Fechado</span> }
                 </fieldset>
@@ -93,7 +93,7 @@ type Section = 'profile' | 'services' | 'hours';
     .check { display: flex; align-items: center; gap: 10px; min-height: 48px }
     .check input { width: 22px; height: 22px; min-height: 0; accent-color: var(--naregua-ink) }
     .times { display: inline-flex; align-items: center; gap: 8px }
-    .times input { width: 112px; min-height: 48px; padding: 0 10px; border: 1px solid var(--naregua-taken) }
+    .times select { width: 96px; min-height: 48px; padding: 0 10px; border-color: var(--field-border) }
     .hours .end { margin-top: 14px }
     @media (max-width: 560px) { .row { grid-template-columns: 1fr auto auto } .row .link { grid-column: 1 / -1; justify-self: start } }`,
 })
@@ -107,6 +107,8 @@ export class Settings {
   private readonly message = signal<{ section: Section; text: string; failed: boolean } | null>(null);
   protected readonly durations = Array.from({ length: 16 }, (_, i) => (i + 1) * 15);
   protected readonly duration = duration;
+  /** A list instead of a time field, which shows AM and PM when the browser is in English. */
+  protected readonly times = quarterHours;
   protected readonly price = price;
   protected readonly names: Record<Weekday, string> = {
     MONDAY: 'Segunda', TUESDAY: 'Terça', WEDNESDAY: 'Quarta', THURSDAY: 'Quinta', FRIDAY: 'Sexta', SATURDAY: 'Sábado', SUNDAY: 'Domingo',
