@@ -35,7 +35,7 @@ if ($LASTEXITCODE -ne 0) {
     Stop-WithMessage "Nao foi possivel iniciar. Se a mensagem acima falar em 'port is already allocated', troque NAREGUA_PORT no arquivo .env e tente de novo."
 }
 
-$address = 'http://' + ((docker compose port api 8080) -replace '^127\.0\.0\.1', 'localhost') + '/swagger-ui/index.html'
+$address = 'http://' + ((docker compose port app 8080) -replace '^127\.0\.0\.1', 'localhost')
 Write-Host "`nPronto! Abra $address" -ForegroundColor Green
-Write-Host "Barbearia de exemplo: entre com demo@naregua.local. A senha esta no arquivo .env, em NAREGUA_DEMO_PASSWORD."
+Write-Host "Para ver a agenda do dono, entre em $address/entrar com demo@naregua.local. A senha esta no arquivo .env, em NAREGUA_DEMO_PASSWORD."
 if (-not $env:NAREGUA_NO_BROWSER) { Start-Process $address }

@@ -20,9 +20,9 @@ fi
 echo "Preparando o sistema. A primeira vez baixa tudo e leva alguns minutos..."
 docker compose up -d --build --wait || fail "Não foi possível iniciar. Se a mensagem acima falar em 'port is already allocated', troque NAREGUA_PORT no arquivo .env e tente de novo."
 
-address="http://$(docker compose port api 8080 | sed 's/^127\.0\.0\.1/localhost/')/swagger-ui/index.html"
+address="http://$(docker compose port app 8080 | sed 's/^127\.0\.0\.1/localhost/')"
 printf '\nPronto! Abra %s\n' "$address"
-echo "Barbearia de exemplo: entre com demo@naregua.local. A senha está no arquivo .env, em NAREGUA_DEMO_PASSWORD."
+echo "Para ver a agenda do dono, entre em $address/entrar com demo@naregua.local. A senha está no arquivo .env, em NAREGUA_DEMO_PASSWORD."
 if [ -z "${NAREGUA_NO_BROWSER:-}" ]; then
   if command -v open >/dev/null 2>&1; then open "$address" || true
   elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$address" >/dev/null 2>&1 || true

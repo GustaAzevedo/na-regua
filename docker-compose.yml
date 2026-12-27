@@ -30,8 +30,6 @@ services:
       db:
         condition: service_healthy
     networks: [data, web]
-    # Only this computer can open it. The database has no published port.
-    ports: ["127.0.0.1:${NAREGUA_PORT:-8090}:8080"]
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -42,6 +40,27 @@ services:
       interval: 5s
       timeout: 3s
       retries: 30
+    restart: unless-stopped
+
+  # Screens and the only door to the API.
+  app:
+    build: ./frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [web]
+    # Only this computer can open it. The API and the database have no published port.
+    ports: ["127.0.0.1:${NAREGUA_PORT:-8090}:8080"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
     restart: unless-stopped
 
 networks:

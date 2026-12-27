@@ -1,6 +1,6 @@
 # Agendamento: requisitos
 
-Status: API entregue em 27/12/2026. Telas aguardam a aprovação do design.
+Status: API e telas entregues em 27/12/2026.
 
 ## Problema
 
@@ -26,5 +26,5 @@ Pagamento, mais de um barbeiro por barbearia, avisos por WhatsApp ou e-mail, fer
 | A8 | Rota que não foi liberada exige login | `ApiTest.privateRoutesNeedALogin` |
 | A9 | Os domínios não dependem uns dos outros fora do ponto combinado | `ArchitectureTest` |
 | A10 | Uma pessoa leiga sobe tudo com um clique | Ensaio manual no Windows. Falta testar no Mac |
-| A11 | O cliente agenda pelo celular em até três telas | Pendente: telas |
-| A12 | O dono vê o próximo cliente assim que abre a agenda | Pendente: telas |
+| A11 | O cliente agenda pelo celular em até três telas | `book.spec.ts` e ensaio no navegador |
+| A12 | O dono vê o próximo cliente assim que abre a agenda | `day.spec.ts` e ensaio no navegador |

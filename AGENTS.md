@@ -1,6 +1,6 @@
 # Na Régua
 
-Agendamento de barbearia. Backend em `backend/`, telas em `frontend/` (ainda não existe: espera a aprovação do design).
+Agendamento de barbearia. Backend em `backend/`, telas em `frontend/` (Angular).
 
 ## Antes de mudar algo
 
@@ -20,6 +20,7 @@ Agendamento de barbearia. Backend em `backend/`, telas em `frontend/` (ainda nã
 |---|---|
 | Testar tudo (precisa do Docker) | `cd backend && mvn verify` |
 | Testar só as regras | `cd backend && mvn test -Dtest='*ShopTest,AppointmentTest,ArchitectureTest'` |
+| Testar as telas | `cd frontend && npm test -- --watch=false` |
 | Subir o sistema | `start.bat` ou `sh start.sh` |
 
 ## Armadilhas
@@ -27,4 +28,5 @@ Agendamento de barbearia. Backend em `backend/`, telas em `frontend/` (ainda nã
 - Calcule datas no fuso da barbearia, nunca no do servidor ou do navegador.
 - Quem impede dois clientes no mesmo horário é a restrição `appointment_no_overlap` do banco. Conferir antes de gravar não basta.
 - Rota nova nasce privada. Para abrir ao público, inclua em `IdentityConfig` e no teste.
+- O cookie `XSRF-TOKEN` precisa do caminho `/`. As telas ficam em `/` e a API em `/api`.
 - Não leia nem imprima o `.env`.

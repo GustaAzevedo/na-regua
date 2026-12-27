@@ -51,10 +51,13 @@ class IdentityConfig {
         var csrf = new CsrfTokenRequestAttributeHandler();
         // Loads the token on every request, so the first GET already gives the browser its cookie.
         csrf.setCsrfRequestAttributeName(null);
+        var tokens = CookieCsrfTokenRepository.withHttpOnlyFalse();
+        // The screens live at "/" and the API at "/api". Without this, they couldn't read the cookie.
+        tokens.setCookiePath("/");
         return http
                 .securityContext(context -> context.securityContextRepository(contexts))
                 .csrf(config -> config
-                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRepository(tokens)
                         .csrfTokenRequestHandler(csrf))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/shops", "/shops/**", "/session").permitAll()

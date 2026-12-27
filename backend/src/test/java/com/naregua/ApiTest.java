@@ -161,6 +161,17 @@ class ApiTest {
     }
 
     @Test
+    void screensCanReadTheCsrfCookieWhenTheApiIsBehindAPrefix() throws Exception {
+        var request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + "/session"))
+                .header("X-Forwarded-Prefix", "/api").build();
+
+        var response = HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding());
+
+        assertThat(response.headers().allValues("Set-Cookie"))
+                .anyMatch(cookie -> cookie.startsWith("XSRF-TOKEN=") && cookie.endsWith("Path=/"));
+    }
+
+    @Test
     void privateRoutesNeedALogin() throws Exception {
         for (String path : List.of("/my/shop", "/my/appointments", "/session", "/anything-new")) {
             assertThat(customer.get(path).status).as(path).isEqualTo(401);
