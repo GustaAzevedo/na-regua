@@ -1,0 +1,11 @@
+# Only the database, for running the backend from an IDE.
+name: naregua-dev
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: naregua
+      POSTGRES_USER: naregua
+      POSTGRES_PASSWORD: naregua
+    ports: ["127.0.0.1:5433:5432"]

@@ -1,0 +1,54 @@
+# The whole system on one computer. Start it with start.bat (Windows) or start.sh (Mac and Linux).
+name: naregua
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: naregua
+      POSTGRES_USER: naregua
+      POSTGRES_PASSWORD: ${NAREGUA_DB_PASSWORD:?Run the start script, or copy .env.example to .env and set the passwords}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks: [data]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U naregua -d naregua"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    environment:
+      NAREGUA_DB_URL: jdbc:postgresql://db:5432/naregua
+      NAREGUA_DB_USER: naregua
+      NAREGUA_DB_PASSWORD: ${NAREGUA_DB_PASSWORD}
+      NAREGUA_DEMO_PASSWORD: ${NAREGUA_DEMO_PASSWORD:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [data, web]
+    # Only this computer can open it. The database has no published port.
+    ports: ["127.0.0.1:${NAREGUA_PORT:-8090}:8080"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+networks:
+  web:
+  # No route to the internet: only the API reaches the database.
+  data:
+    internal: true
+
+volumes:
+  pgdata:

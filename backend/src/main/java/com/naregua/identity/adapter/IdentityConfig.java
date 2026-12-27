@@ -1,0 +1,74 @@
+package com.naregua.identity.adapter;
+
+import com.naregua.identity.application.OwnerAccounts;
+import com.naregua.identity.domain.OwnerRepository;
+import com.naregua.identity.domain.PasswordHasher;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+
+@Configuration
+class IdentityConfig {
+
+    @Bean
+    OwnerAccounts ownerAccounts(OwnerRepository owners, PasswordHasher passwords) {
+        return new OwnerAccounts(owners, passwords);
+    }
+
+    @Bean
+    PasswordHasher passwordHasher() {
+        var encoder = new BCryptPasswordEncoder(12);
+        return new PasswordHasher() {
+            @Override
+            public String hash(String password) {
+                return encoder.encode(password);
+            }
+
+            @Override
+            public boolean matches(String password, String hash) {
+                return encoder.matches(password, hash);
+            }
+        };
+    }
+
+    @Bean
+    SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
+    }
+
+    @Bean
+    SecurityFilterChain security(HttpSecurity http, SecurityContextRepository contexts) throws Exception {
+        var csrf = new CsrfTokenRequestAttributeHandler();
+        // Loads the token on every request, so the first GET already gives the browser its cookie.
+        csrf.setCsrfRequestAttributeName(null);
+        return http
+                .securityContext(context -> context.securityContextRepository(contexts))
+                .csrf(config -> config
+                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                        .csrfTokenRequestHandler(csrf))
+                .authorizeHttpRequests(requests -> requests
+                        .requestMatchers(HttpMethod.GET, "/shops", "/shops/**", "/session").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/owners", "/session",
+                                "/shops/*/appointments", "/appointments/*/cancellation").permitAll()
+                        .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/error").permitAll()
+                        // Everything else needs an owner, including any route added later.
+                        .anyRequest().authenticated())
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .formLogin(AbstractHttpConfigurer::disable)
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
+                .requestCache(AbstractHttpConfigurer::disable)
+                .build();
+    }
+}

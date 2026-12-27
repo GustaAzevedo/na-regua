@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: na-regua
+  datasource:
+    url: ${NAREGUA_DB_URL:jdbc:postgresql://localhost:5433/naregua}
+    username: ${NAREGUA_DB_USER:naregua}
+    password: ${NAREGUA_DB_PASSWORD:naregua}
+  flyway:
+    # Flyway keeps its own table here. Each context has a schema of its own.
+    default-schema: public
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: true
+  autoconfigure:
+    # Accounts live in the identity context, so Spring's default user isn't created.
+    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+
+naregua:
+  demo-password: ${NAREGUA_DEMO_PASSWORD:}
+
+server:
+  port: 8080
+  shutdown: graceful
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      timeout: 8h
+      cookie:
+        name: naregua_session
+        http-only: true
+        same-site: strict
+        # Turn on when serving over HTTPS.
+        secure: ${NAREGUA_SECURE_COOKIE:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    csrf:
+      enabled: true
