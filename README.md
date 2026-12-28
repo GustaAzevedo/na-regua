@@ -2,18 +2,42 @@
 
 Booking for barbershops. Customers pick a free time without creating an account, and the owner runs the day from one agenda.
 
+| Customer: book a time | Owner: run the day |
+|---|---|
+| <img src="docs/images/booking.gif" width="270" alt="Recording of a booking on a phone. A haircut is booked for 9:45, and the times that would overlap it disappear for the next customer"> | <img src="docs/images/agenda.jpg" width="560" alt="Owner agenda with sample customers along a vertical ruler and the next customer highlighted"> |
+
+In the recording, Ana books a 45-minute haircut at 9:45. For the next customer, every time that would overlap it is gone. The screens are in Portuguese.
+
 It started in 2022 as a college project, with an Angular front end and a Laravel API. This version is a rewrite of the same problem, with none of the original code.
 
 ## Run it
 
-You only need [Docker](https://docs.docker.com/get-docker/). Download or clone this repository, then:
+1. **Install [Docker Desktop](https://www.docker.com/products/docker-desktop/)** and open it. It is the only thing you need.
+2. **[Download the project](https://github.com/GustaAzevedo/na-regua/archive/refs/heads/main.zip)** and extract the ZIP file, or clone the repository.
+3. **Start it.** On Windows, open `start.bat`. On Mac or Linux, run `sh start.sh` in the project folder.
 
-- **Windows:** open `start.bat`
-- **Mac or Linux:** run `sh start.sh`
+The first start downloads everything and takes a few minutes. After that, your browser opens by itself.
 
-It opens at <http://localhost:8090> with a sample shop. To see the owner's agenda, go to <http://localhost:8090/entrar> and sign in as `demo@naregua.local`. The start script writes the password to `.env`, in `NAREGUA_DEMO_PASSWORD`.
+| Open | To see |
+|---|---|
+| <http://localhost:8090> | The sample shop, as a customer |
+| <http://localhost:8090/entrar> | The owner's agenda. Sign in as `demo@naregua.local` with the `NAREGUA_DEMO_PASSWORD` value from the `.env` file |
+| <http://localhost:8090/api/swagger-ui/index.html> | The interactive API documentation |
 
-The interactive API documentation is at <http://localhost:8090/api/swagger-ui/index.html>. To stop, use `stop.bat` or `sh stop.sh`. Your data stays.
+**Try this:** choose *Corte* (haircut), pick a time and book it with any name and `(48) 90000-0000`. Then open the shop again: that time is gone. Sign in as the owner to find it in the agenda.
+
+To stop, use `stop.bat` or `sh stop.sh`. Your data stays.
+
+### If something goes wrong
+
+The start script prints its messages in Portuguese.
+
+| What you see | What to do |
+|---|---|
+| `Falta o Docker Desktop` (Docker is missing) | Install Docker Desktop, open it and start again |
+| `O Docker Desktop esta fechado` (Docker is closed) | Open Docker Desktop, wait until it says it is running and start again |
+| `port is already allocated` | In `.env`, change `NAREGUA_PORT=8090` to a free number, such as `8095`, and start again |
+| Windows warns that the file came from the internet | `start.bat` and `scripts/start.ps1` are short text files. Open them in Notepad to see what they do |
 
 ## Three contexts, clear borders
 
