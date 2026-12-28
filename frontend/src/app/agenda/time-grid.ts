@@ -1,9 +1,10 @@
 import { afterNextRender, Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { Icon } from '../../ui/icon';
 import { t } from '../shared/language';
+import { price } from '../shared/money';
 import { clock, dayNumber, LocalDate, LocalTime, longDate, minutes, shortTime, shortWeekday } from '../shared/time';
 import { Shop } from '../shop/shop';
-import { Appointment, closedIn, dateOf, dayRange, endOf, freeStarts, Now, startOf, toneOf } from './day';
+import { Appointment, closedIn, dateOf, dayRange, endOf, freeStarts, Now, phoneText, startOf, toneOf } from './day';
 
 /** Height of a quarter of an hour. The shortest appointment is still easy to click. */
 const QUARTER = 24;
@@ -29,7 +30,7 @@ export interface Slot {
             <span>{{ shortWeekday(day) }}</span><b class="num">{{ dayNumber(day) }}</b></button>
         }
       </div>
-      <div class="body" [style.height.px]="px(range().to)">
+      <div class="body" [class.single-day]="days().length === 1" [style.height.px]="px(range().to)">
         <div class="hours" aria-hidden="true">
           @for (hour of hours(); track hour) { <span class="num" [style.top.px]="px(hour)">{{ clock(hour) }}</span> }
         </div>
@@ -47,17 +48,18 @@ export interface Slot {
                   <button type="button" class="event" [class.done]="one.status === 'COMPLETED'" [class.lifted]="dragging()?.one?.id === one.id"
                           [style.--tone]="'var(--tone-' + tone(one) + ')'" [style.--ink]="'var(--tone-' + tone(one) + '-ink)'" [style.--bar]="'var(--tone-' + tone(one) + '-bar)'"
                           [attr.aria-label]="describe(one)" [attr.data-id]="one.id"
-                          (click)="pick($event, one)" (pointerdown)="lift($event, one)" (pointermove)="drag($event)" (pointerup)="drop()" (pointercancel)="held = null; dragging.set(null)" (keydown.escape)="held = null; dragging.set(null)">
+                          (click)="pick($event, one)" (pointerdown)="lift($event, one)" (pointermove)="drag($event)" (pointerup)="drop()" (pointercancel)="abort()" (keydown.escape)="abort()">
                     <strong>@if (one.status === 'COMPLETED') { <ui-icon name="check" /> }{{ one.customerName }}</strong>
                     <span class="num">{{ shortTime(one.startsAt) }}@if (endOf(one) - startOf(one) > 30) { {{ t().settings.to }} {{ shortTime(one.endsAt) }} }</span>
                     @if (endOf(one) - startOf(one) >= 45) { <span>{{ one.service }}</span> }
+                    @if (days().length === 1) { <span class="side num"><strong>{{ price(one.priceCents) }}</strong>@if (endOf(one) - startOf(one) >= 45) { <span>{{ phoneText(one.customerPhone) }}</span> }</span> }
                   </button>
                 </li>
               }
             </ul>
             @if (dragging(); as move) {
               @if (move.date === day) {
-                <span class="landing num" [class.refused]="!move.fits" [style.top.px]="px(move.start)" [style.height.px]="px(endOf(move.one)) - px(startOf(move.one))">{{ clock(move.start) }}</span>
+                <span class="landing num" [class.refused]="!move.fits" [style.top.px]="px(move.start)" [style.height.px]="px(endOf(move.one)) - px(startOf(move.one))">@if (!move.fits) { <ui-icon name="warning" /> }{{ clock(move.start) }}</span>
               }
             }
             @if (day === now().date && minutes(now().time) >= range().from && minutes(now().time) <= range().to) {
@@ -92,19 +94,24 @@ export interface Slot {
     li { position: absolute; inset-inline: 4px 8px; padding-block: 1px }
     .event { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; padding: 4px 8px 4px 16px; border: 0; border-radius: var(--radius-sm); background: var(--tone); color: var(--ink); font-size: var(--text-xs); line-height: 16px; text-align: left; overflow: hidden; touch-action: manipulation; user-select: none; transition: box-shadow var(--fast), filter var(--fast) }
     .event::before { content: ""; position: absolute; inset: 4px auto 4px 4px; width: 4px; border-radius: 2px; background: var(--bar) }
-    .event:hover { box-shadow: var(--shadow-2); z-index: 1 }
+    .event:hover { box-shadow: var(--shadow-2) }
     .event strong { display: flex; align-items: center; gap: 4px; flex: none; font-size: var(--text-sm); line-height: 20px }
     .event strong ui-icon { width: 16px; height: 16px }
     .event > * { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; flex: none }
+    /* The line of now passes behind the words. */
+    .event > :not(.side) { position: relative; z-index: 2; align-self: flex-start; max-width: 100%; background: inherit }
+    .side { position: absolute; right: 16px; top: 4px; display: grid; justify-items: end }
+    .single-day strong { font-size: var(--text-md) }
     .done { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--quiet) }
     .lifted { opacity: .4 }
     li[style*="height: 24px"] .event { padding-block: 0 }
     li[style*="height: 24px"] .event { flex-direction: row; align-items: center; gap: 8px }
-    .landing { position: absolute; inset-inline: 4px 8px; padding: 4px 12px; border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); font-size: var(--text-sm); font-weight: 600; box-shadow: var(--shadow-2); pointer-events: none; z-index: 2 }
+    .landing { display: flex; align-items: flex-start; gap: 4px; position: absolute; inset-inline: 4px 8px; padding: 4px 12px; border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); font-size: var(--text-sm); font-weight: 600; box-shadow: var(--shadow-2); pointer-events: none; z-index: 2 }
+    .landing ui-icon { width: 20px; height: 20px }
     .refused { background: var(--danger); color: var(--on-danger) }
     .now { position: absolute; inset-inline: 0; height: 2px; margin-top: -1px; background: var(--now); pointer-events: none; z-index: 1 }
     .now::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: inherit }
-    @media (max-width: 899px) { .head, .body { grid-template-columns: 56px repeat(var(--days), minmax(0, 1fr)) } .hours span { left: 4px } }`,
+    @media (max-width: 899px) { .side { display: none } .head, .body { grid-template-columns: 56px repeat(var(--days), minmax(0, 1fr)) } .hours span { left: 4px } }`,
 })
 export class TimeGrid {
   readonly shop = input.required<Shop>();
@@ -115,6 +122,9 @@ export class TimeGrid {
   readonly opened = output<LocalDate>();
   readonly created = output<Slot>();
   readonly moved = output<Slot & { one: Appointment }>();
+
+  /** Dropped where it doesn't fit. */
+  readonly refused = output<void>();
 
   protected readonly range = computed(() => dayRange(this.days(), this.shop().hours, this.appointments()));
   protected readonly hours = computed(() => {
@@ -128,6 +138,8 @@ export class TimeGrid {
   private readonly scroll = viewChild.required<ElementRef<HTMLElement>>('scroll');
 
   protected readonly t = t;
+  protected readonly price = price;
+  protected readonly phoneText = phoneText;
   protected readonly clock = clock;
   protected readonly minutes = minutes;
   protected readonly startOf = startOf;
@@ -216,8 +228,16 @@ export class TimeGrid {
     this.dragging.set(null);
     if (!move) return;
     this.dropped = true;
+    if (!move.fits) return this.refused.emit();
     const same = move.date === dateOf(move.one) && move.start === startOf(move.one);
-    if (move.fits && !same) this.moved.emit({ one: move.one, date: move.date, time: clock(move.start) });
+    if (!same) this.moved.emit({ one: move.one, date: move.date, time: clock(move.start) });
+  }
+
+  /** Gives up the move. Letting go of the button afterwards is not a click. */
+  protected abort() {
+    this.dropped = !!this.dragging();
+    this.held = null;
+    this.dragging.set(null);
   }
 
   private quarterAt(y: number): number {

@@ -23,8 +23,8 @@ public final class Text {
 
     public static String phone(String value) {
         String digits = value == null ? "" : value.replaceAll("[\\s().+-]", "");
-        if (!digits.matches("\\d{8,15}")) {
-            throw DomainException.invalid("INVALID_PHONE", "phone needs 8 to 15 digits");
+        if (!digits.matches("\\d{10,15}")) {
+            throw DomainException.invalid("INVALID_PHONE", "phone needs the area code and up to 15 digits");
         }
         return digits;
     }

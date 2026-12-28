@@ -16,7 +16,7 @@ class AppointmentTest {
     private static final Instant START = Instant.parse("2027-01-04T12:00:00Z");
 
     private final Appointment booked = new Appointment(UUID.randomUUID(), UUID.randomUUID(), "Cut", 5000,
-            new Appointment.Customer("Ana", "(48) 90000-0000"),
+            Appointment.Customer.typed("Ana", "(48) 90000-0000"),
             TimeSlot.startingAt(START, Duration.ofMinutes(45)), Appointment.Status.BOOKED, "hash");
 
     @Test

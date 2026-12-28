@@ -16,9 +16,10 @@ public record Appointment(UUID id, UUID shopId, String serviceName, int priceCen
     public enum Status { BOOKED, COMPLETED, CANCELED }
 
     public record Customer(String name, String phone) {
-        public Customer {
-            name = Text.required(name, "customer name", 80);
-            phone = Text.phone(phone);
+
+        /** Checks what someone typed. Stored customers skip it, so a stricter rule never hides an old booking. */
+        public static Customer typed(String name, String phone) {
+            return new Customer(Text.required(name, "customer name", 80), Text.phone(phone));
         }
     }
 

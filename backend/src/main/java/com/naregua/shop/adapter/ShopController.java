@@ -32,7 +32,7 @@ class ShopController {
         }
 
         Barbershop.Profile toDomain() {
-            return new Barbershop.Profile(slug, name, phone, city, Barbershop.Profile.parseZone(timeZone));
+            return Barbershop.Profile.typed(slug, name, phone, city, timeZone);
         }
     }
 

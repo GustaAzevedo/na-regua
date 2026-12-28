@@ -8,7 +8,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -61,7 +60,7 @@ class BarbershopTest {
     }
 
     private static Barbershop.Profile profile(String slug) {
-        return new Barbershop.Profile(slug, "Central", "4800000000", "City", ZoneId.of("America/Sao_Paulo"));
+        return Barbershop.Profile.typed(slug, "Central", "4800000000", "City", "America/Sao_Paulo");
     }
 
     private static OpeningPeriod period(String opens, String closes) {

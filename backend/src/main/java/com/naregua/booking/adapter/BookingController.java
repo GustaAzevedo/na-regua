@@ -77,7 +77,7 @@ class BookingController {
             throw DomainException.invalid("REQUIRED_FIELD", "service and time are required");
         }
         var done = booking.book(slug, body.serviceId(), body.startsAt(),
-                new Appointment.Customer(body.customerName(), body.customerPhone()));
+                Appointment.Customer.typed(body.customerName(), body.customerPhone()));
         var slot = done.appointment().slot();
         return new ConfirmationResponse(done.appointment().id(), done.shopName(), done.appointment().serviceName(),
                 done.appointment().priceCents(), LocalDateTime.ofInstant(slot.start(), done.zone()),

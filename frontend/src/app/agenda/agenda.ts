@@ -2,7 +2,8 @@ import { Component, computed, DestroyRef, effect, inject, input, signal, untrack
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { DatePicker } from '../../ui/date-picker';
-import { Icon } from '../../ui/icon';
+import { focusLater } from '../../ui/focus';
+import { Icon, IconName } from '../../ui/icon';
 import { OwnerShell } from '../account/owner-shell';
 import { t } from '../shared/language';
 import { problemCode, problemText } from '../shared/problem';
@@ -37,7 +38,7 @@ type View = (typeof VIEWS)[number];
       </ng-container>
 
       <header>
-        <h1 aria-live="polite">{{ title() }}</h1>
+        <h1 aria-live="polite" tabindex="-1">{{ title() }}</h1>
         <div class="moves" [class.lone]="view() === 'day'">
           <button type="button" class="btn soft" (click)="go({ date: undefined })">{{ t().agenda.today }}</button>
           <button type="button" class="icon-btn" [attr.aria-label]="t().agenda.previous[view()]" (click)="step(-1)"><ui-icon name="chevronLeft" /></button>
@@ -56,18 +57,18 @@ type View = (typeof VIEWS)[number];
       <div class="card board">
         @if (shop() && now() && loaded()) {
           @if (view() === 'month') {
-            <nr-month-grid [shop]="shop()!" [date]="day()" [appointments]="active()" [now]="now()!" (opened)="go({ view: 'day', date: $event })" />
+            <nr-month-grid [shop]="shop()!" [date]="day()" [appointments]="active()" [now]="now()!" (opened)="openDay($event)" />
           } @else {
             @if (!shop()!.hours.length) {
               <div class="empty"><ui-icon name="clock" /><h2>{{ t().agenda.setUp }}</h2><p class="quiet">{{ t().agenda.setUpAbout }}</p><button type="button" class="btn" (click)="settings()">{{ t().menu.settings }}</button></div>
             } @else {
               <nr-time-grid [shop]="shop()!" [days]="days()" [appointments]="active()" [now]="now()!" (picked)="subject.set({ one: $event })"
-                            (opened)="go({ view: 'day', date: $event })" (created)="create($event)" (moved)="subject.set({ one: $event.one, moveTo: $event })" />
+                            (opened)="openDay($event)" (created)="create($event)" (moved)="subject.set({ one: $event.one, moveTo: $event })" (refused)="say(t().agenda.refused, 'warning')" />
             }
           }
         } @else if (!problem()) { <div class="bones">@for (i of [1, 2, 3, 4, 5]; track i) { <div class="bone"></div> }</div> }
       </div>
-      <p class="toast" role="status">@if (said()) { <span><ui-icon name="check" />{{ said() }}</span> }</p>
+      <p class="toast" role="status">@if (said(); as one) { <span><ui-icon [name]="one.icon" />{{ one.text }}</span> }</p>
       @if (subject(); as about) {
         <nr-booking-panel [shop]="shop()!" [now]="now()!" [subject]="about" (closed)="subject.set(null)" (changed)="saved($event)" />
       }
@@ -111,7 +112,8 @@ export class Agenda {
   protected readonly loaded = signal<Appointment[] | null>(null);
   protected readonly problem = signal('');
   protected readonly subject = signal<Subject | null>(null);
-  protected readonly said = signal('');
+  protected readonly said = signal<{ text: string; icon: IconName } | null>(null);
+  private readonly later = focusLater();
   private readonly wide = wideScreen();
 
   /** Seven columns don't fit a phone. */
@@ -189,9 +191,19 @@ export class Agenda {
   }
 
   protected saved(text: string) {
-    this.said.set(text);
-    setTimeout(() => this.said.set(''), 5000);
+    this.say(text, 'check');
     void this.load();
+  }
+
+  protected say(text: string, icon: IconName) {
+    const said = { text, icon };
+    this.said.set(said);
+    setTimeout(() => this.said.update((one) => (one === said ? null : one)), 5000);
+  }
+
+  protected openDay(date: LocalDate) {
+    void this.go({ view: 'day', date });
+    this.later('h1');
   }
 
   protected settings() {

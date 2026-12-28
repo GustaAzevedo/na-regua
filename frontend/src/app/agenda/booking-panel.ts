@@ -2,6 +2,7 @@ import { Component, computed, effect, inject, input, linkedSignal, output, signa
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, Observable } from 'rxjs';
 import { DatePicker } from '../../ui/date-picker';
+import { focusLater } from '../../ui/focus';
 import { Icon } from '../../ui/icon';
 import { Panel } from '../../ui/panel';
 import { Appointments } from '../booking/appointments';
@@ -39,15 +40,15 @@ export type Subject = { one: Appointment; moveTo?: { date: LocalDate; time: Loca
               <div class="stack">
                 @if (started(one, now())) { <button type="button" class="btn large" [disabled]="busy()" (click)="complete(one)"><ui-icon name="check" />{{ t().agenda.complete }}</button> }
                 @else { <p class="quiet small">{{ t().agenda.from(shortTime(one.startsAt)) }}</p> }
-                <button type="button" class="btn soft large" (click)="mode.set('move')"><ui-icon name="move" />{{ t().agenda.change }}</button>
-                <button type="button" class="btn ghost large cancel" (click)="mode.set('cancel')">{{ t().agenda.cancel }}</button>
+                <button type="button" class="btn soft large" (click)="show('move')"><ui-icon name="move" />{{ t().agenda.change }}</button>
+                <button type="button" class="btn ghost large cancel" (click)="show('cancel')">{{ t().agenda.cancel }}</button>
               </div>
             } @else { <p class="pill good"><ui-icon name="check" />{{ t().agenda.done }}</p> }
           }
           @case ('cancel') {
             <div class="stack">
               <p>{{ t().agenda.sure(one.customerName) }}</p>
-              <button type="button" class="btn large" (click)="mode.set('look')">{{ t().agenda.keep }}</button>
+              <button type="button" class="btn large" (click)="show('look')">{{ t().agenda.keep }}</button>
               <button type="button" class="btn danger large" [disabled]="busy()" (click)="cancel(one)">{{ t().agenda.confirm }}</button>
             </div>
           }
@@ -73,6 +74,7 @@ export type Subject = { one: Appointment; moveTo?: { date: LocalDate; time: Loca
           @if (!subject().one) {
             <label class="field">{{ t().agenda.customer }} <input class="input" name="name" autocomplete="off" [(ngModel)]="name" required maxlength="80"></label>
             <label class="field">{{ t().book.phone }} <input class="input" name="phone" type="tel" autocomplete="off" [(ngModel)]="phone" required [placeholder]="t().book.phoneExample"></label>
+            <p class="quiet small">{{ t().agenda.notNotified }}</p>
           } @else { <p class="quiet small">{{ t().agenda.notTold }}</p> }
           <div class="save"><button class="btn large wide" [disabled]="busy() || !ready()">{{ ready() ? t().agenda.saveAt(longDate(date()), time()) : t().agenda.chooseTime }}</button></div>
         </form>
@@ -109,6 +111,7 @@ export class BookingPanel {
   private readonly appointments = inject(Appointments);
   private readonly panel = viewChild.required(Panel);
 
+  private readonly later = focusLater();
   protected readonly mode = linkedSignal<'look' | 'move' | 'cancel'>(() => {
     const subject = this.subject();
     return subject.one && subject.moveTo ? 'move' : 'look';
@@ -171,6 +174,12 @@ export class BookingPanel {
     effect(() => {
       if (this.mode() === 'move' || !this.subject().one) void this.load(this.date());
     });
+  }
+
+  /** The button that was clicked leaves the screen, so the focus goes to the title that says what changed. */
+  protected show(mode: 'look' | 'move' | 'cancel') {
+    this.mode.set(mode);
+    this.later('#panel-title');
   }
 
   protected tone(service: string): number {

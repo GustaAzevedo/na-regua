@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, Observable } from 'rxjs';
+import { focusLater } from '../../ui/focus';
 import { Icon } from '../../ui/icon';
 import { OwnerShell } from '../account/owner-shell';
 import { phoneText, toneOf } from '../agenda/day';
@@ -38,18 +39,18 @@ type Section = 'profile' | 'services' | 'hours';
 
           @if (shop(); as current) {
             <section class="card" aria-labelledby="services-title">
-              <header><h2 id="services-title">{{ t().settings.services }}</h2></header>
+              <header><h2 id="services-title" tabindex="-1">{{ t().settings.services }}</h2></header>
               <ul>
                 @for (service of current.services; track service.id) {
                   <li>
                     @if (removing() === service.id) {
                       <p>{{ t().settings.sureRemove(service.name) }}</p>
-                      <button type="button" class="btn soft" (click)="removing.set('')">{{ t().settings.keep }}</button>
+                      <button type="button" class="btn soft" (click)="keep(service.id)">{{ t().settings.keep }}</button>
                       <button type="button" class="btn danger" [disabled]="busy()" (click)="remove(service.id)">{{ t().settings.remove }}</button>
                     } @else {
                       <i [style.background]="'var(--tone-' + tone(service.name) + '-bar)'"></i><strong>{{ service.name }}</strong>
                       <span class="quiet num">{{ duration(service.durationMinutes) }}</span><span class="num price">{{ price(service.priceCents) }}</span>
-                      <button type="button" class="icon-btn" [attr.aria-label]="t().settings.removeOne(service.name)" (click)="removing.set(service.id)"><ui-icon name="trash" /></button>
+                      <button type="button" class="icon-btn" [attr.aria-label]="t().settings.removeOne(service.name)" [attr.data-id]="service.id" (click)="ask(service.id)"><ui-icon name="trash" /></button>
                     }
                   </li>
                 } @empty { <li class="quiet">{{ t().settings.noServices }}</li> }
@@ -133,6 +134,7 @@ export class Settings {
   protected readonly busy = signal(false);
   protected readonly loadProblem = signal('');
   private readonly message = signal<{ section: Section; text: () => string; failed: boolean } | null>(null);
+  private readonly later = focusLater();
   protected readonly t = t;
   protected readonly durations = Array.from({ length: 16 }, (_, i) => (i + 1) * 15);
   protected readonly duration = duration;
@@ -194,8 +196,18 @@ export class Settings {
     }
   }
 
-  protected remove(id: string) {
-    return this.run('services', () => t().settings.removed, () => this.shops.removeService(id));
+  protected ask(id: string) {
+    this.removing.set(id);
+    this.later('li .btn.soft');
+  }
+
+  protected keep(id: string) {
+    this.removing.set('');
+    this.later(`[data-id="${id}"]`);
+  }
+
+  protected async remove(id: string) {
+    if (await this.run('services', () => t().settings.removed, () => this.shops.removeService(id))) this.later('#services-title');
   }
 
   protected saveHours() {

@@ -48,11 +48,11 @@ import { addDays, addMonths, datesFrom, dayNumber, LocalDate, longDate, monthTit
     table { width: 100%; border-collapse: collapse; table-layout: fixed }
     th { height: 32px; padding: 0; color: var(--quiet); font-size: var(--text-xs); font-weight: 600 }
     td { height: 40px; padding: 0; text-align: center }
-    td button { position: relative; width: min(100%, 44px); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font-size: var(--text-sm); font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; transition: background-color var(--fast) }
+    td button { position: relative; width: min(100%, 44px); aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; font-size: var(--text-sm); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; transition: background-color var(--fast) }
     td button:hover { background: var(--sunken) }
     .outside { color: var(--quiet) }
     [aria-current] { font-weight: 700; box-shadow: inset 0 0 0 2px var(--accent) }
-    [aria-disabled] { color: var(--quiet); opacity: .6; text-decoration: line-through; cursor: default }
+    [aria-disabled] { color: var(--quiet); font-weight: 400; opacity: .6; cursor: default }
     [aria-disabled]:hover { background: none }
     [aria-selected=true] button { background: var(--accent); color: var(--on-accent); font-weight: 700; box-shadow: none }
     i { position: absolute; left: calc(50% - 2px); bottom: 6px; width: 4px; height: 4px; border-radius: 50%; background: currentColor }`,

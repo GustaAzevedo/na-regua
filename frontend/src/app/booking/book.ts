@@ -52,8 +52,10 @@ import { TimeChoice } from './time-choice';
               <a class="back" [routerLink]="[]"><ui-icon name="chevronLeft" />{{ t().back }}</a>
               <h1 #title tabindex="-1">{{ t().book.at(longDate(date()), time()) }}</h1>
               @if (problem()) { <p id="problem" class="alert" role="alert"><ui-icon name="warning" />{{ problem() }}</p> }
-              <label class="field">{{ t().book.name }} <input class="input" name="name" autocomplete="name" [(ngModel)]="name" required maxlength="80"></label>
-              <label class="field">{{ t().book.phone }} <input class="input" name="phone" type="tel" autocomplete="tel" [(ngModel)]="phone" required [placeholder]="t().book.phoneExample" aria-describedby="use">
+              <label class="field">{{ t().book.name }} <input class="input" name="name" autocomplete="name" [(ngModel)]="name" required maxlength="80" #nameField [attr.aria-invalid]="!!nameProblem()" aria-describedby="name-problem">
+                <small id="name-problem" class="wrong" role="alert">{{ nameProblem() }}</small></label>
+              <label class="field">{{ t().book.phone }} <input class="input" name="phone" type="tel" autocomplete="tel" [(ngModel)]="phone" required [placeholder]="t().book.phoneExample" #phoneField [attr.aria-invalid]="!!phoneProblem()" aria-describedby="phone-problem use">
+                <small id="phone-problem" class="wrong" role="alert">{{ phoneProblem() }}</small>
                 <small id="use">{{ t().book.phoneUse }}</small></label>
               <input class="trap" name="website" [(ngModel)]="website" tabindex="-1" autocomplete="off" aria-hidden="true">
               <button class="btn large" [disabled]="busy()">{{ t().book.send }}</button>
@@ -108,7 +110,7 @@ import { TimeChoice } from './time-choice';
       }
     </main>`,
   styles: `
-    main { display: grid; align-content: center; gap: 24px; min-height: calc(100dvh - 68px); padding: 8px 0 48px }
+    main { display: grid; align-content: start; gap: 24px; min-height: calc(100dvh - 68px); padding: 40px 0 48px }
     .shop { display: flex; align-items: center; gap: 12px; line-height: 1.375 }
     .shop .avatar { width: 48px; height: 48px; border-radius: 12px }
     .lead { margin-top: 8px }
@@ -125,9 +127,11 @@ import { TimeChoice } from './time-choice';
     .hours .bone { height: 200px }
     .dock { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; min-height: 120px; padding: 24px; border-top: 1px solid var(--line) }
     .when { display: none }
-    .details { display: grid; grid-template-columns: minmax(0, 1fr) 380px; align-items: start; gap: 24px }
-    .details form { display: grid; gap: 20px; padding: 24px 32px 32px }
-    .details aside { display: grid; gap: 20px; padding: 24px }
+    .details { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px }
+    .details form { display: grid; align-content: start; gap: 32px; padding: 40px }
+    .details aside { display: grid; align-content: start; gap: 24px; padding: 32px }
+    .wrong { color: var(--danger); font-weight: 600 }
+    .wrong:empty { display: none }
     .back { display: inline-flex; align-items: center; justify-self: start; gap: 4px; min-height: 44px; margin-left: -4px; font-size: var(--text-sm); font-weight: 600; text-decoration: none }
     .back:hover { text-decoration: underline }
     dl { display: grid; gap: 12px; font-size: var(--text-sm) }
@@ -159,8 +163,8 @@ import { TimeChoice } from './time-choice';
       .dock nr-ruler { display: none }
       .when { display: block; font-weight: 600; text-align: center }
       .details { grid-template-columns: 1fr; gap: 16px }
-      .details form { padding: 12px 20px 24px }
-      .details aside { order: -1; padding: 20px }
+      .details form { gap: 20px; padding: 12px 20px 24px }
+      .details aside { order: -1; gap: 20px; padding: 20px }
       .details aside h2, .details aside nr-ruler { display: none }
     }
     @media (max-width: 420px) { .two { grid-template-columns: 1fr } }`,
@@ -182,6 +186,10 @@ export class Book {
   protected readonly times = signal<LocalTime[] | null>(null);
   protected readonly confirmation = signal<Confirmation | null>(null);
   protected readonly problem = signal('');
+  protected readonly nameProblem = signal('');
+  protected readonly phoneProblem = signal('');
+  private readonly nameField = viewChild<ElementRef<HTMLInputElement>>('nameField');
+  private readonly phoneField = viewChild<ElementRef<HTMLInputElement>>('phoneField');
   protected readonly busy = signal(false);
   protected readonly copied = signal(false);
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
@@ -253,6 +261,10 @@ export class Book {
 
   protected async book() {
     if (this.busy()) return;
+    this.nameProblem.set(this.name.trim() ? '' : t().book.nameMissing);
+    this.phoneProblem.set(this.phone.replace(/\D/g, '').length >= 10 ? '' : t().problems.INVALID_PHONE);
+    if (this.nameProblem()) return this.nameField()?.nativeElement.focus();
+    if (this.phoneProblem()) return this.phoneField()?.nativeElement.focus();
     this.busy.set(true);
     this.problem.set('');
     try {

@@ -156,7 +156,8 @@ class ApiTest {
 
         String time = "/my/appointments/" + other + "/time";
         assertThat(owner.send("PUT", time, Map.of("startsAt", "2027-01-04T09:30:00")).code()).isEqualTo("SLOT_TAKEN");
-        assertThat(owner.send("PUT", time, Map.of("startsAt", "2027-01-04T03:00:00")).code()).isEqualTo("SHOP_CLOSED");
+        assertThat(owner.send("PUT", time, Map.of("startsAt", "2027-01-04T20:00:00")).code()).isEqualTo("SHOP_CLOSED");
+        assertThat(owner.send("PUT", time, Map.of("startsAt", "2027-01-04T03:00:00")).code()).isEqualTo("TIME_IN_THE_PAST");
         assertThat(owner.send("PUT", time, Map.of()).code()).isEqualTo("REQUIRED_FIELD");
         assertThat(owner.send("PUT", time, Map.of("startsAt", "2027-01-04T09:45:00")).status).isEqualTo(204);
         assertThat(owner.get("/my/appointments").body.at("/appointments/1/endsAt").asString()).isEqualTo("2027-01-04T10:30:00");

@@ -15,20 +15,17 @@ public record Barbershop(UUID id, UUID ownerId, Profile profile, WeeklyHours hou
 
     public record Profile(String slug, String name, String phone, String city, ZoneId timeZone) {
 
-        public Profile {
-            slug = Text.required(slug, "address", 40);
-            if (!slug.matches("[a-z0-9]+(-[a-z0-9]+)*")) {
+        /** Checks what someone typed. Stored profiles skip it, so a stricter rule never hides an old shop. */
+        public static Profile typed(String slug, String name, String phone, String city, String timeZone) {
+            String address = Text.required(slug, "address", 40);
+            if (!address.matches("[a-z0-9]+(-[a-z0-9]+)*")) {
                 throw DomainException.invalid("INVALID_SLUG", "address accepts lowercase letters, numbers and hyphens");
             }
-            name = Text.required(name, "name", 80);
-            phone = Text.phone(phone);
-            city = Text.required(city, "city", 80);
-            if (timeZone == null) {
-                throw DomainException.invalid("INVALID_TIME_ZONE", "time zone is required");
-            }
+            return new Profile(address, Text.required(name, "name", 80), Text.phone(phone),
+                    Text.required(city, "city", 80), zone(timeZone));
         }
 
-        public static ZoneId parseZone(String value) {
+        private static ZoneId zone(String value) {
             try {
                 return ZoneId.of(Text.required(value, "time zone", 60));
             } catch (DateTimeException ex) {

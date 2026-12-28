@@ -55,10 +55,11 @@ import { Shops } from '../shop/shops';
     li .avatar { width: 48px; height: 48px; border-radius: 12px }
     li.bone { height: 88px; border-radius: var(--radius-lg) }
     aside { display: flex; justify-content: space-between; margin-bottom: 32px; border-radius: var(--radius-lg); background: var(--accent-soft); color: var(--on-accent-soft); overflow: hidden }
-    aside div { display: grid; justify-items: start; gap: 8px; padding: 32px }
-    aside p { max-width: 48ch; margin-bottom: 16px }
+    aside div { display: grid; grid-template-columns: 1fr auto; align-items: center; flex: 1; gap: 8px 24px; padding: 32px }
+    aside p { max-width: 48ch }
+    aside .btn { grid-area: 1 / 2 / 3 }
     .pole { flex: none; width: 120px }
-    @media (max-width: 899px) { .hero { grid-template-columns: 1fr; min-height: 0 } .hero > div { gap: 24px; padding: 32px 24px } nr-sample-week { height: 120px; margin: 0 0 0 24px } }
+    @media (max-width: 899px) { aside div { grid-template-columns: 1fr; justify-items: start } aside .btn { grid-area: auto; margin-top: 16px } .hero { grid-template-columns: 1fr; min-height: 0 } .hero > div { gap: 24px; padding: 32px 24px } nr-sample-week { height: 120px; margin: 0 0 0 24px } }
     @media (max-width: 560px) { main { padding: 8px 0 16px } .tools .btn { width: 44px; padding: 0 } .tools .btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } aside div { padding: 24px } .pole { width: 32px } }`,
 })
 export class ShopList {
