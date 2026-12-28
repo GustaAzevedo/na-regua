@@ -50,6 +50,12 @@ public record Appointment(UUID id, UUID shopId, String serviceName, int priceCen
         return withStatus(Status.COMPLETED);
     }
 
+    /** The customer keeps the same booking and the same link to cancel. */
+    public Appointment moveTo(TimeSlot other) {
+        requireBooked();
+        return new Appointment(id, shopId, serviceName, priceCents, customer, other, status, cancelCodeHash);
+    }
+
     private void requireBooked() {
         if (status != Status.BOOKED) {
             throw DomainException.conflict("APPOINTMENT_CLOSED", "this appointment is already completed or canceled");

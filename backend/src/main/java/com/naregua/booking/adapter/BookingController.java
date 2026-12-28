@@ -10,6 +10,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -29,6 +30,9 @@ class BookingController {
 
     record BookingBody(UUID serviceId, LocalDateTime startsAt, String customerName, String customerPhone,
                        String website) {
+    }
+
+    record MoveBody(LocalDateTime startsAt) {
     }
 
     record CancellationBody(String code) {
@@ -87,10 +91,20 @@ class BookingController {
     }
 
     @GetMapping("/my/appointments")
-    AgendaResponse day(@RequestParam(required = false) LocalDate date, Principal owner) {
-        var day = agenda.day(id(owner), date);
-        return new AgendaResponse(day.date(), day.appointments().stream()
-                .map(appointment -> AppointmentResponse.of(appointment, day.zone())).toList());
+    AgendaResponse agenda(@RequestParam(required = false) LocalDate date, @RequestParam(defaultValue = "1") int days,
+                          Principal owner) {
+        var found = agenda.days(id(owner), date, days);
+        return new AgendaResponse(found.date(), found.appointments().stream()
+                .map(appointment -> AppointmentResponse.of(appointment, found.zone())).toList());
+    }
+
+    @PutMapping("/my/appointments/{id}/time")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void move(@PathVariable UUID id, @RequestBody MoveBody body, Principal owner) {
+        if (body.startsAt() == null) {
+            throw DomainException.invalid("REQUIRED_FIELD", "time is required");
+        }
+        agenda.move(id(owner), id, body.startsAt());
     }
 
     @PostMapping("/my/appointments/{id}/completion")

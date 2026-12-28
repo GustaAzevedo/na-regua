@@ -10,6 +10,9 @@ public interface AppointmentRepository {
     /** Rejects a slot that overlaps another active appointment, even when both arrive at the same moment. */
     void add(Appointment appointment);
 
+    /** Rejects an overlap in the same way. */
+    void updateSlot(Appointment appointment);
+
     void updateStatus(Appointment appointment);
 
     /** Holds other changes to this appointment until the transaction ends. */

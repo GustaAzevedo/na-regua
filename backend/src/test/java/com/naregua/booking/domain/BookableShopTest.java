@@ -67,7 +67,7 @@ class BookableShopTest {
 
     @Test
     void acceptsATimeInsideTheOpeningHours() {
-        TimeSlot slot = shop.slotFor(MONDAY.atTime(9, 0), CUT, sundayNoon);
+        TimeSlot slot = shop.slotFor(MONDAY.atTime(9, 0), CUT.duration(), sundayNoon);
 
         assertThat(slot).isEqualTo(TimeSlot.startingAt(at(shop, MONDAY.atTime(9, 0)), Duration.ofMinutes(45)));
     }
@@ -82,7 +82,7 @@ class BookableShopTest {
             "2027-03-08T09:00, TOO_FAR_AHEAD"
     })
     void rejectsOtherTimes(LocalDateTime when, String code) {
-        assertThatThrownBy(() -> shop.slotFor(when, CUT, sundayNoon))
+        assertThatThrownBy(() -> shop.slotFor(when, CUT.duration(), sundayNoon))
                 .isInstanceOfSatisfying(DomainException.class, ex -> assertThat(ex.code()).isEqualTo(code));
     }
 
@@ -95,7 +95,7 @@ class BookableShopTest {
 
         assertThat(newYork.freeTimes(sunday, CUT, List.of(), before)).doesNotHaveDuplicates()
                 .noneMatch(time -> time.getHour() == 2).contains(time(1, 45), time(3, 0));
-        assertThatThrownBy(() -> newYork.slotFor(sunday.atTime(2, 30), CUT, before))
+        assertThatThrownBy(() -> newYork.slotFor(sunday.atTime(2, 30), CUT.duration(), before))
                 .isInstanceOfSatisfying(DomainException.class, ex -> assertThat(ex.code()).isEqualTo("SHOP_CLOSED"));
     }
 

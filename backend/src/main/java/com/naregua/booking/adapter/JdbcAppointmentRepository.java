@@ -41,16 +41,26 @@ class JdbcAppointmentRepository implements AppointmentRepository {
 
     @Override
     public void add(Appointment appointment) {
+        refusingOverlap(() -> jdbc.sql("""
+                    insert into booking.appointment (id, shop_id, service_name, price_cents, customer_name,
+                        customer_phone, starts_at, ends_at, status, cancel_code_hash)
+                    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+            .params(appointment.id(), appointment.shopId(), appointment.serviceName(), appointment.priceCents(),
+                    appointment.customer().name(), appointment.customer().phone(),
+                    utc(appointment.slot().start()), utc(appointment.slot().end()),
+                    appointment.status().name(), appointment.cancelCodeHash())
+            .update());
+    }
+
+    @Override
+    public void updateSlot(Appointment appointment) {
+        refusingOverlap(() -> jdbc.sql("update booking.appointment set starts_at = ?, ends_at = ? where id = ?")
+                .params(utc(appointment.slot().start()), utc(appointment.slot().end()), appointment.id()).update());
+    }
+
+    private static void refusingOverlap(Runnable write) {
         try {
-            jdbc.sql("""
-                            insert into booking.appointment (id, shop_id, service_name, price_cents, customer_name,
-                                customer_phone, starts_at, ends_at, status, cancel_code_hash)
-                            values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
-                    .params(appointment.id(), appointment.shopId(), appointment.serviceName(), appointment.priceCents(),
-                            appointment.customer().name(), appointment.customer().phone(),
-                            utc(appointment.slot().start()), utc(appointment.slot().end()),
-                            appointment.status().name(), appointment.cancelCodeHash())
-                    .update();
+            write.run();
         } catch (DataIntegrityViolationException ex) {
             if (String.valueOf(ex.getMessage()).contains("appointment_no_overlap")) {
                 throw DomainException.conflict("SLOT_TAKEN", "this time has just been taken");

@@ -147,6 +147,29 @@ class ApiTest {
     }
 
     @Test
+    void ownerSeesSeveralDaysAtOnceAndMovesAnAppointment() throws Exception {
+        var booked = book(customer, "2027-01-04T09:00:00").body;
+        String other = book(customer, "2027-01-11T10:00:00").body.get("id").asString();
+        assertThat(owner.get("/my/appointments?date=2027-01-04&days=8").body.get("appointments")).hasSize(2);
+        assertThat(owner.get("/my/appointments?date=2027-01-04&days=7").body.get("appointments")).hasSize(1);
+        assertThat(owner.get("/my/appointments?days=43").code()).isEqualTo("DATE_OUT_OF_RANGE");
+
+        String time = "/my/appointments/" + other + "/time";
+        assertThat(owner.send("PUT", time, Map.of("startsAt", "2027-01-04T09:30:00")).code()).isEqualTo("SLOT_TAKEN");
+        assertThat(owner.send("PUT", time, Map.of("startsAt", "2027-01-04T03:00:00")).code()).isEqualTo("SHOP_CLOSED");
+        assertThat(owner.send("PUT", time, Map.of()).code()).isEqualTo("REQUIRED_FIELD");
+        assertThat(owner.send("PUT", time, Map.of("startsAt", "2027-01-04T09:45:00")).status).isEqualTo(204);
+        assertThat(owner.get("/my/appointments").body.at("/appointments/1/endsAt").asString()).isEqualTo("2027-01-04T10:30:00");
+
+        // The customer's link still works after the move, and a canceled booking can't move.
+        String id = booked.get("id").asString();
+        String mine = "/my/appointments/" + id + "/time";
+        assertThat(owner.send("PUT", mine, Map.of("startsAt", "2027-01-11T09:00:00")).status).isEqualTo(204);
+        assertThat(customer.post("/appointments/" + id + "/cancellation", Map.of("code", booked.get("cancelCode").asString())).status).isEqualTo(204);
+        assertThat(owner.send("PUT", mine, Map.of("startsAt", "2027-01-11T10:00:00")).code()).isEqualTo("APPOINTMENT_CLOSED");
+    }
+
+    @Test
     void aPriceChangeDoesNotRewriteOldAppointments() throws Exception {
         book(customer, "2027-01-04T09:00:00");
         owner.send("DELETE", "/my/shop/services/" + cutId, null);
@@ -186,6 +209,7 @@ class ApiTest {
 
         assertThat(rival.get("/my/appointments").body.get("appointments")).isEmpty();
         assertThat(rival.post("/my/appointments/" + id + "/cancellation", Map.of()).status).isEqualTo(404);
+        assertThat(rival.send("PUT", "/my/appointments/" + id + "/time", Map.of("startsAt", "2027-01-04T10:00:00")).status).isEqualTo(404);
         assertThat(rival.send("DELETE", "/my/shop/services/" + cutId, null).status).isEqualTo(404);
         assertThat(rival.send("PUT", "/my/shop", profile("central")).code()).isEqualTo("SLUG_IN_USE");
     }

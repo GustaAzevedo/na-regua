@@ -52,7 +52,7 @@ public class Booking {
     public Confirmation book(String shopSlug, UUID serviceId, LocalDateTime when, Appointment.Customer customer) {
         BookableShop shop = shops.bySlug(shopSlug);
         BookableShop.Service service = shop.service(serviceId);
-        TimeSlot slot = shop.slotFor(when, service, clock.instant());
+        TimeSlot slot = shop.slotFor(when, service.duration(), clock.instant());
         CancelCode code = CancelCode.generate();
         Appointment appointment = Appointment.book(shop, service, customer, slot, code.hash());
         // Without this, a few requests could fill the whole calendar with fake customers.

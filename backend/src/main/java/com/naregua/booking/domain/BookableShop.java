@@ -48,7 +48,7 @@ public record BookableShop(UUID id, String name, ZoneId zone, List<Service> serv
     }
 
     /** The slot for a chosen time. Rejects the past, closed hours and times off the 15-minute grid. */
-    public TimeSlot slotFor(LocalDateTime when, Service service, Instant now) {
+    public TimeSlot slotFor(LocalDateTime when, Duration length, Instant now) {
         if (when.getMinute() % STEP.toMinutes() != 0 || when.getSecond() != 0 || when.getNano() != 0) {
             throw DomainException.invalid("OFF_GRID_TIME", "appointments start every 15 minutes");
         }
@@ -59,7 +59,7 @@ public record BookableShop(UUID id, String name, ZoneId zone, List<Service> serv
         if (!inCalendar(when.toLocalDate(), now)) {
             throw DomainException.conflict("TOO_FAR_AHEAD", "bookings open " + MAX_DAYS_AHEAD + " days ahead");
         }
-        TimeSlot slot = TimeSlot.startingAt(start, service.duration());
+        TimeSlot slot = TimeSlot.startingAt(start, length);
         // A clock change can skip a local time. atZone then moves it, so check it is still the chosen one.
         boolean exists = start.atZone(zone).toLocalDateTime().equals(when);
         if (!exists || openSlots(when.toLocalDate()).stream().noneMatch(open -> open.contains(slot))) {

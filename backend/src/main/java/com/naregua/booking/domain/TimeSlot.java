@@ -18,6 +18,10 @@ public record TimeSlot(Instant start, Instant end) {
         return new TimeSlot(start, start.plus(duration));
     }
 
+    public Duration length() {
+        return Duration.between(start, end);
+    }
+
     public boolean overlaps(TimeSlot other) {
         return start.isBefore(other.end) && other.start.isBefore(end);
     }
