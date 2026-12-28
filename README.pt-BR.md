@@ -6,7 +6,7 @@ Agendamento para barbearias. O cliente escolhe um horário livre sem criar conta
 
 | Cliente: agendar | Dono: tocar o dia |
 |---|---|
-| <img src="docs/images/booking.gif" width="270" alt="Gravação de um agendamento no celular. Um corte é marcado e os horários que bateriam com ele somem para o próximo cliente"> | <img src="docs/images/agenda.jpg" width="560" alt="Agenda do dono com clientes de exemplo em uma régua vertical e o próximo cliente em destaque"> |
+| <img src="docs/images/booking-pt.gif" width="270" alt="Gravação de um agendamento no celular: serviço, dia, horário, nome e confirmação"> | <img src="docs/images/agenda-pt.gif" width="560" alt="Gravação da agenda da semana. Um agendamento é arrastado para um horário ocupado, que fica vermelho, e depois para um livre"> |
 
 As telas existem em português e inglês. Todos os clientes mostrados são fictícios.
 
@@ -18,7 +18,7 @@ Uma barbearia pequena costuma marcar horário por mensagem. O cliente espera a r
 |---|---|
 | Nunca dois clientes no mesmo horário | O próprio banco recusa qualquer sobreposição, mesmo entre pedidos que chegam juntos |
 | Cliente que não quer mais uma conta | Nome e celular bastam. Um link particular cancela o horário |
-| Saber quem é o próximo de relance | A agenda abre no próximo cliente, em uma régua com uma marca a cada 15 minutos |
+| Saber quem é o próximo de relance | A agenda mostra o dia, a semana ou o mês, com uma linha no horário atual e o próximo cliente ao lado |
 | Serviços com durações diferentes | Só aparecem os horários em que o serviço escolhido cabe |
 
 O projeto nasceu em 2022, na faculdade, com Angular e uma API em Laravel. Esta versão reescreve o mesmo problema, sem nada do código original. As necessidades acima vêm da revisão daquele projeto. Conversas com donos de barbearia vêm antes de qualquer uso comercial.
@@ -59,7 +59,7 @@ cd backend && mvn verify
 cd frontend && npm ci && npm test -- --watch=false
 ```
 
-Precisa de JDK 17, Maven 3.9+, Node 22 e Docker. Os [critérios de aceite](docs/specs/agendamento/requirements.md) dizem qual teste prova cada regra.
+Precisa de JDK 17, Maven 3.9+, Node 22 e Docker. Os [critérios de aceite](docs/specs/agendamento/requirements.md) dizem qual teste prova cada regra. Com o sistema no ar, `npm run e2e` percorre sete fluxos completos no Chrome.
 
 ## Limites desta versão
 

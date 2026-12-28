@@ -3,6 +3,7 @@ package com.naregua.identity.adapter;
 import com.naregua.identity.application.OwnerAccounts;
 import com.naregua.identity.domain.OwnerRepository;
 import com.naregua.identity.domain.PasswordHasher;
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -50,7 +51,7 @@ class IdentityConfig {
 
     @Bean
     SecurityFilterChain security(HttpSecurity http, SecurityContextRepository contexts,
-                                 @Value("${springdoc.api-docs.enabled:true}") boolean docs) throws Exception {
+                                 @Value("${springdoc.api-docs.enabled:false}") boolean docs) throws Exception {
         var csrf = new CsrfTokenRequestAttributeHandler();
         // Loads the token on every request, so the first GET already gives the browser its cookie.
         csrf.setCsrfRequestAttributeName(null);
@@ -66,7 +67,9 @@ class IdentityConfig {
                         .requestMatchers(HttpMethod.GET, "/shops", "/shops/**", "/session").permitAll()
                         .requestMatchers(HttpMethod.POST, "/owners", "/session",
                                 "/shops/*/appointments", "/appointments/*/cancellation").permitAll()
-                        .requestMatchers("/actuator/health/**", "/error").permitAll()
+                        // Error answers go out, but nobody opens the error page as a route.
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/actuator/health/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**").access((who, what) -> new AuthorizationDecision(docs))
                         .requestMatchers("/my/**").hasRole("OWNER")
                         .requestMatchers(HttpMethod.DELETE, "/session").hasRole("OWNER")

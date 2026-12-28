@@ -21,6 +21,7 @@ Agendamento de barbearia. Backend em `backend/`, telas em `frontend/` (Angular).
 | Testar tudo (precisa do Docker) | `cd backend && mvn verify` |
 | Testar só as regras | `cd backend && mvn test -Dtest='*ShopTest,AppointmentTest,ArchitectureTest'` |
 | Testar as telas | `cd frontend && npm test -- --watch=false` |
+| Percorrer os fluxos no navegador (com o sistema no ar) | `cd frontend && npm run e2e` |
 | Subir o sistema | `start.bat` ou `sh start.sh` |
 
 ## Armadilhas

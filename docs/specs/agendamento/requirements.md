@@ -26,8 +26,11 @@ Pagamento, mais de um barbeiro por barbearia, avisos por WhatsApp ou e-mail, fer
 | A8 | Rota que não foi liberada exige login | `ApiTest.privateRoutesNeedALogin` |
 | A9 | Os domínios não dependem uns dos outros fora do ponto combinado | `ArchitectureTest` |
 | A10 | Uma pessoa leiga sobe tudo com um clique | Ensaio manual no Windows. Falta testar no Mac |
-| A11 | O cliente agenda pelo celular em até três telas | `book.spec.ts` e ensaio no navegador |
+| A11 | O cliente agenda só com o teclado e recebe um link particular | `booking.spec.ts`, no navegador |
 | A12 | O dono vê o próximo cliente assim que abre a agenda | `day.spec.ts` e ensaio no navegador |
+| A22 | Clicar em um horário livre da agenda já abre um horário novo ali | `booking.spec.ts`, no navegador |
+| A23 | Arrastar um agendamento só vale depois de confirmar, e nunca cai sobre outro | `booking.spec.ts`, no navegador |
+| A24 | O endereço guarda a visão da agenda, e quem saiu não a vê | `booking.spec.ts`, no navegador |
 | A13 | Toda rota do dono exige o papel `OWNER`, e rota nova nasce negada | `SecurityTest.everyRouteIsClosedUnlessItIsOnTheList` |
 | A14 | Depois de 5 senhas erradas, o visitante espera 15 minutos naquela conta | `SecurityTest.guessingAPasswordStopsWorkingEvenWithTheRightOne` |
 | A15 | Quem insiste em pedidos demais fica bloqueado por 15 minutos, sem afetar os outros | `SecurityTest.aFloodIsRefusedThenTheAddressIsBlocked` |

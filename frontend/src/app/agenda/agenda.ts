@@ -95,7 +95,8 @@ type View = (typeof VIEWS)[number];
       .new { position: fixed; right: 16px; bottom: 88px; z-index: 5; width: 56px; height: 56px; padding: 0; border-radius: 20px; box-shadow: var(--shadow-3) }
       .new span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
       .toast { bottom: 96px; width: max-content; max-width: calc(100% - 32px) }
-    }`,
+    }
+    @media (max-width: 560px) { h1 { flex: 1 0 100% } }`,
 })
 export class Agenda {
   /** Both come from the address, so the back button and a refresh keep the place. */

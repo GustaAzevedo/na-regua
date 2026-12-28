@@ -50,7 +50,7 @@ const SHOWN = 3;
       b, .more { grid-column: 1 / -1 }
       .more { padding: 0; font-size: 0 }
       .one { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: var(--bar); font-size: 0 }
-      .done { opacity: .45 }
+      .done { background: none; box-shadow: inset 0 0 0 2px var(--bar) }
     }`,
 })
 export class MonthGrid {

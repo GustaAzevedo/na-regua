@@ -42,9 +42,9 @@ management:
         enabled: true
 
 springdoc:
-  # Turn off on the internet.
+  # Off unless someone asks for it. The local setup does.
   api-docs:
-    enabled: ${NAREGUA_DOCS:true}
+    enabled: ${NAREGUA_DOCS:false}
   swagger-ui:
     csrf:
       enabled: true

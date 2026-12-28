@@ -128,7 +128,7 @@ const PT: Texts = {
   account: {
     signIn: 'Entre na sua agenda', signUp: 'Abra sua agenda', email: 'E-mail', password: 'Senha', rule: 'Use 10 caracteres ou mais.',
     enter: 'Entrar', create: 'Criar conta', has: 'Já tem conta?', hasLink: 'Entre', new: 'Tem uma barbearia?', newLink: 'Crie sua conta',
-    pitch: 'A semana inteira na régua.', about: 'Cada corte no seu lugar, sem ligação para achar um horário livre.',
+    pitch: 'A semana toda na régua.', about: 'Cada corte no seu lugar, sem ligação para achar um horário livre.',
   },
   menu: { label: 'Principal', agenda: 'Agenda', settings: 'Serviços e horários', leave: 'Sair', page: 'Ver a página de reservas' },
   agenda: {
@@ -138,8 +138,8 @@ const PT: Texts = {
     call: 'Ligar', change: 'Mudar horário', complete: 'Concluir atendimento', from: (time) => `Dá para concluir a partir das ${time}.`,
     cancel: 'Cancelar horário', sure: (name) => `Cancelar o horário de ${name}? Ele fica livre, e o cliente não recebe aviso. Ligue antes.`,
     confirm: 'Sim, cancelar', keep: 'Manter', notTold: 'O cliente não recebe aviso do novo horário. Combine com ele antes.', refused: 'Esse horário não está livre. O agendamento continua onde estava.', notNotified: 'O cliente não recebe aviso. Confirme o horário com ele.',
-    saveAt: (day, time) => `Salvar para ${day}, às ${time}`, chooseTime: 'Escolha um horário',
-    saidBooked: (day, time) => `Salvo para ${day}, às ${time}`, saidDone: 'Atendimento concluído', saidCanceled: 'Horário cancelado',
+    saveAt: (day, time) => `Salvar ${day.charAt(0).toLowerCase()}${day.slice(1)}, ${time}`, chooseTime: 'Escolha um horário',
+    saidBooked: (day, time) => `Salvo para ${day.charAt(0).toLowerCase()}${day.slice(1)}, às ${time}`, saidDone: 'Atendimento concluído', saidCanceled: 'Horário cancelado',
     count: (n) => (n === 0 ? 'nenhum horário marcado' : n === 1 ? '1 horário marcado' : `${n} horários marcados`), more: (n) => `mais ${n}`,
     break: 'Intervalo', closed: 'Fechado', setUp: 'Sua agenda começa pelos horários', setUpAbout: 'Diga quando você abre, e os clientes marcam sozinhos.',
   },

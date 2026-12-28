@@ -6,7 +6,7 @@ Booking for barbershops. Customers pick a free time without creating an account,
 
 | Customer: book a time | Owner: run the day |
 |---|---|
-| <img src="docs/images/booking.gif" width="270" alt="Recording of a booking on a phone. A haircut is booked, and the times that would overlap it disappear for the next customer"> | <img src="docs/images/agenda.jpg" width="560" alt="Owner agenda with sample customers along a vertical ruler and the next customer highlighted"> |
+| <img src="docs/images/booking.gif" width="270" alt="Recording of a booking on a phone: service, day, time, name and confirmation"> | <img src="docs/images/agenda.gif" width="560" alt="Recording of the weekly agenda. A booking is dragged over a taken time, which turns red, and then to a free one"> |
 
 The screens are in English and Portuguese. All customers shown are fictional.
 
@@ -18,7 +18,7 @@ A small barbershop usually books by message. The customer waits for an answer, a
 |---|---|
 | Never two customers at the same time | The database itself refuses any overlap, even between requests that arrive together |
 | Customers who don't want another account | Name and phone are enough. A private link cancels the booking |
-| Knowing who is next with a glance | The agenda opens on the next customer, on a ruler with a mark every 15 minutes |
+| Knowing who is next with a glance | The agenda shows the day, the week or the month, with a line at the current time and the next customer on the side |
 | Services with different durations | Only the times that fit the chosen service appear |
 
 It started in 2022 as a college project, with an Angular front end and a Laravel API. This version is a rewrite of the same problem, with none of the original code. The needs above come from reviewing that project. Interviews with shop owners come before any commercial use.
@@ -108,9 +108,13 @@ cd backend && mvn verify
 cd frontend && npm ci && npm test -- --watch=false
 ```
 
-Requires JDK 17, Maven 3.9+, Node 22 and Docker. There are 67 tests in the backend and 20 in the screens. The API tests use real HTTP, cookies and PostgreSQL, including 12 customers racing for the same time. The acceptance criteria and the test behind each one are in the [spec](docs/specs/agendamento/requirements.md), in Portuguese.
+Requires JDK 17, Maven 3.9+, Node 22 and Docker. There are 68 tests in the backend and 28 in the screens. With the system running, `npm run e2e` goes through seven whole flows in Chrome, such as booking with the keyboard and dragging to another time. The API tests use real HTTP, cookies and PostgreSQL, including 12 customers racing for the same time. The acceptance criteria and the test behind each one are in the [spec](docs/specs/agendamento/requirements.md), in Portuguese.
 
 To develop, start only the database with `docker compose -f docker-compose.dev.yml up -d`, run the backend from your IDE and the screens with `npm start`.
+
+## The screens
+
+They are part of the same design system as [MLConf](https://github.com/GustaAzevedo/ml-conferencia): one foundation with a 4 px grid, and each product changes only its colors. The calendar and the agenda were built for this project. Everything that can be dragged can also be done with buttons and with the keyboard, and both languages have the same type, so a missing text doesn't compile.
 
 ## Limits of this version
 
