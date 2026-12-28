@@ -56,6 +56,11 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Start the whole system, as anyone would
+        env:
+          # Kept in the settings of the repository. Dependabot and forks have none, and get random values.
+          NAREGUA_DB_PASSWORD: ${{ secrets.NAREGUA_DB_PASSWORD }}
+          NAREGUA_APP_DB_PASSWORD: ${{ secrets.NAREGUA_APP_DB_PASSWORD }}
+          NAREGUA_DEMO_PASSWORD: ${{ secrets.NAREGUA_DEMO_PASSWORD }}
         run: NAREGUA_NO_BROWSER=1 sh start.sh
       - run: npm ci
         working-directory: frontend

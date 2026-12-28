@@ -1,10 +1,13 @@
 spring:
   application:
     name: na-regua
+  config:
+    # Running from the IDE reads the same .env as the containers. No password lives in the code.
+    import: "optional:file:.env[.properties],optional:file:../.env[.properties]"
   datasource:
     url: ${NAREGUA_DB_URL:jdbc:postgresql://localhost:5433/naregua}
     username: ${NAREGUA_DB_USER:naregua}
-    password: ${NAREGUA_DB_PASSWORD:naregua}
+    password: ${NAREGUA_DB_PASSWORD}
   flyway:
     # Flyway keeps its own table here. Each context has a schema of its own.
     default-schema: public

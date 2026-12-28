@@ -110,7 +110,9 @@ cd frontend && npm ci && npm test -- --watch=false
 
 Requires JDK 17, Maven 3.9+, Node 22 and Docker. There are 68 tests in the backend and 28 in the screens. With the system running, `npm run e2e` goes through seven whole flows in Chrome, such as booking with the keyboard and dragging to another time. The API tests use real HTTP, cookies and PostgreSQL, including 12 customers racing for the same time. The acceptance criteria and the test behind each one are in the [spec](docs/specs/agendamento/requirements.md), in Portuguese.
 
-To develop, start only the database with `docker compose -f docker-compose.dev.yml up -d`, run the backend from your IDE and the screens with `npm start`.
+To develop, copy `.env.example` to `.env` and fill in the passwords, or use the one the start script created. Start only the database with `docker compose -f docker-compose.dev.yml up -d`, run the backend from your IDE and the screens with `npm start`.
+
+No password lives in the code. On your computer, the start script creates random ones in `.env`, which Git ignores. In the pipeline, they come from the repository secrets `NAREGUA_DB_PASSWORD`, `NAREGUA_APP_DB_PASSWORD` and `NAREGUA_DEMO_PASSWORD`. Without a secret, the start script creates a random value for that run.
 
 ## The screens
 
