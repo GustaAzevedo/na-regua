@@ -23,7 +23,7 @@ export type Subject = { one: Appointment; moveTo?: { date: LocalDate; time: Loca
   imports: [DatePicker, FormsModule, Icon, Panel, TimeChoice],
   template: `
     <ui-panel [heading]="heading()" [closeLabel]="t().close" (closed)="closed.emit()">
-      @if (problem()) { <p class="alert" role="alert"><ui-icon name="warning" />{{ problem() }}</p> }
+      @if (problem() && !saving()) { <p class="alert" role="alert"><ui-icon name="warning" />{{ problem() }}</p> }
       @if (subject().one; as one) {
         <div class="who">
           <span class="avatar" aria-hidden="true">{{ initials(one.customerName) }}</span>
@@ -38,7 +38,7 @@ export type Subject = { one: Appointment; moveTo?: { date: LocalDate; time: Loca
           @case ('look') {
             @if (one.status === 'BOOKED') {
               <div class="stack">
-                @if (started(one, now())) { <button type="button" class="btn large" [disabled]="busy()" (click)="complete(one)"><ui-icon name="check" />{{ t().agenda.complete }}</button> }
+                @if (started(one, now())) { <button type="button" class="btn large" [attr.aria-disabled]="busy() || null" (click)="complete(one)"><ui-icon name="check" />{{ t().agenda.complete }}</button> }
                 @else { <p class="quiet small">{{ t().agenda.from(shortTime(one.startsAt)) }}</p> }
                 <button type="button" class="btn soft large" (click)="show('move')"><ui-icon name="move" />{{ t().agenda.change }}</button>
                 <button type="button" class="btn ghost large cancel" (click)="show('cancel')">{{ t().agenda.cancel }}</button>
@@ -49,7 +49,7 @@ export type Subject = { one: Appointment; moveTo?: { date: LocalDate; time: Loca
             <div class="stack">
               <p>{{ t().agenda.sure(one.customerName) }}</p>
               <button type="button" class="btn large" (click)="show('look')">{{ t().agenda.keep }}</button>
-              <button type="button" class="btn danger large" [disabled]="busy()" (click)="cancel(one)">{{ t().agenda.confirm }}</button>
+              <button type="button" class="btn danger large" [attr.aria-disabled]="busy() || null" (click)="cancel(one)">{{ t().agenda.confirm }}</button>
             </div>
           }
         }
@@ -72,11 +72,14 @@ export type Subject = { one: Appointment; moveTo?: { date: LocalDate; time: Loca
             @else { <p class="quiet">{{ t().book.full }}</p> }
           } @else { <div class="bone"></div> }
           @if (!subject().one) {
-            <label class="field">{{ t().agenda.customer }} <input class="input" name="name" autocomplete="off" [(ngModel)]="name" required maxlength="80"></label>
-            <label class="field">{{ t().book.phone }} <input class="input" name="phone" type="tel" autocomplete="off" [(ngModel)]="phone" required [placeholder]="t().book.phoneExample"></label>
+            <label class="field">{{ t().agenda.customer }} <input class="input" name="name" autocomplete="off" [(ngModel)]="name" required maxlength="80" [attr.aria-invalid]="!!nameProblem()" aria-describedby="name-problem">
+              <small id="name-problem" class="wrong" role="alert">{{ nameProblem() }}</small></label>
+            <label class="field">{{ t().book.phone }} <input class="input" name="phone" type="tel" autocomplete="off" [(ngModel)]="phone" required [placeholder]="t().book.phoneExample" [attr.aria-invalid]="!!phoneProblem()" aria-describedby="phone-problem">
+              <small id="phone-problem" class="wrong" role="alert">{{ phoneProblem() }}</small></label>
             <p class="quiet small">{{ t().agenda.notNotified }}</p>
           } @else { <p class="quiet small">{{ t().agenda.notTold }}</p> }
-          <div class="save"><button class="btn large wide" [disabled]="busy() || !ready()">{{ ready() ? t().agenda.saveAt(longDate(date()), time()) : t().agenda.chooseTime }}</button></div>
+          <div class="save">@if (problem()) { <p class="alert" role="alert"><ui-icon name="warning" />{{ problem() }}</p> }
+            <button class="btn large wide" [attr.aria-disabled]="busy() || !ready() || null">{{ ready() ? t().agenda.saveAt(longDate(date()), time()) : t().agenda.chooseTime }}</button></div>
         </form>
       }
     </ui-panel>`,
@@ -97,6 +100,8 @@ export type Subject = { one: Appointment; moveTo?: { date: LocalDate; time: Loca
     .service strong { margin-right: auto }
     .service i { flex: none; width: 12px; height: 12px; border-radius: 50% }
     .bone { height: 180px }
+    .wrong { color: var(--danger); font-weight: 600 }
+    .wrong:empty { display: none }
     .save { position: sticky; bottom: -24px; margin: 0 -24px -24px; padding: 16px 24px 24px; border-top: 1px solid var(--line); background: var(--surface) }`,
 })
 export class BookingPanel {
@@ -131,6 +136,10 @@ export class BookingPanel {
   protected phone = '';
   protected readonly busy = signal(false);
   protected readonly problem = signal('');
+  protected readonly nameProblem = signal('');
+  protected readonly phoneProblem = signal('');
+  /** The form shows its problems next to its button, the rest shows them on top. */
+  protected readonly saving = computed(() => this.mode() === 'move' || !this.subject().one);
   private readonly loaded = signal<{ date: LocalDate; appointments: Appointment[] } | null>(null);
 
   protected readonly heading = computed(() => {
@@ -194,8 +203,15 @@ export class BookingPanel {
     return this.run(() => this.days.cancel(one.id), () => t().agenda.saidCanceled);
   }
 
-  protected save() {
+  protected async save() {
+    if (this.busy() || !this.ready()) return;
     const one = this.subject().one;
+    if (!one) {
+      this.nameProblem.set(this.name.trim() ? '' : t().agenda.customerMissing);
+      this.phoneProblem.set(this.phone.replace(/\D/g, '').length >= 10 ? '' : t().problems.INVALID_PHONE);
+      if (this.nameProblem()) return this.later('[name=name]');
+      if (this.phoneProblem()) return this.later('[name=phone]');
+    }
     const [date, time] = [this.date(), this.time()];
     return this.run(
       () => one ? this.days.move(one.id, date, time) : this.appointments.book(this.shop().profile.slug, this.service()!.id, date, time, this.name, this.phone, ''),

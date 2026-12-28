@@ -21,7 +21,7 @@ import { Appointments } from './appointments';
         <h1>{{ t().cancel.title }}</h1>
         <p class="quiet">{{ t().cancel.about }}</p>
         @if (problem()) { <p class="alert" role="alert"><ui-icon name="warning" />{{ problem() }}</p> }
-        <button type="button" class="btn danger large" [disabled]="busy()" (click)="cancel()">{{ t().cancel.yes }}</button>
+        <button type="button" class="btn danger large" [attr.aria-disabled]="busy() || null" (click)="cancel()">{{ t().cancel.yes }}</button>
       }
     </main>`,
 })

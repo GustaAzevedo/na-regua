@@ -16,8 +16,8 @@ import { addDays, addMonths, datesFrom, dayNumber, LocalDate, longDate, monthTit
         <button type="button" class="month" [attr.aria-expanded]="open()" (click)="open.set(!open())">{{ title() }}
           <ui-icon name="chevronDown" [class.up]="open()" /></button>
       } @else { <strong class="month">{{ title() }}</strong> }
-      <button type="button" class="icon-btn" [attr.aria-label]="open() ? t().calendar.previousMonth : t().calendar.previousWeek" [disabled]="!canMove(-1)" (click)="move(-1)"><ui-icon name="chevronLeft" /></button>
-      <button type="button" class="icon-btn" [attr.aria-label]="open() ? t().calendar.nextMonth : t().calendar.nextWeek" [disabled]="!canMove(1)" (click)="move(1)"><ui-icon name="chevronRight" /></button>
+      <button type="button" class="icon-btn" [attr.aria-label]="open() ? t().calendar.previousMonth : t().calendar.previousWeek" [attr.aria-disabled]="!canMove(-1) || null" (click)="move(-1)"><ui-icon name="chevronLeft" /></button>
+      <button type="button" class="icon-btn" [attr.aria-label]="open() ? t().calendar.nextMonth : t().calendar.nextWeek" [attr.aria-disabled]="!canMove(1) || null" (click)="move(1)"><ui-icon name="chevronRight" /></button>
     </div>
     <p class="sr" aria-live="polite">{{ title() }}</p>
     <table role="grid" [attr.aria-label]="label() || title()" (keydown)="press($event)">
@@ -52,8 +52,8 @@ import { addDays, addMonths, datesFrom, dayNumber, LocalDate, longDate, monthTit
     td button:hover { background: var(--sunken) }
     .outside { color: var(--quiet) }
     [aria-current] { font-weight: 700; box-shadow: inset 0 0 0 2px var(--accent) }
-    [aria-disabled] { color: var(--quiet); font-weight: 400; opacity: .6; cursor: default }
-    [aria-disabled]:hover { background: none }
+    td [aria-disabled] { color: var(--quiet); font-weight: 400; opacity: .6; cursor: default }
+    td [aria-disabled]:hover { background: none }
     [aria-selected=true] button { background: var(--accent); color: var(--on-accent); font-weight: 700; box-shadow: none }
     i { position: absolute; left: calc(50% - 2px); bottom: 6px; width: 4px; height: 4px; border-radius: 50%; background: currentColor }`,
 })
@@ -109,6 +109,7 @@ export class DatePicker {
   }
 
   protected move(way: 1 | -1) {
+    if (!this.canMove(way)) return;
     this.cursor.set(this.clamp(this.open() ? addMonths(this.cursor(), way) : addDays(this.cursor(), way * 7)));
   }
 

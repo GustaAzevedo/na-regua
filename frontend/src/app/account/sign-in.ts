@@ -24,7 +24,7 @@ import { Session } from './session';
             <input class="input" name="password" type="password" [autocomplete]="creating() ? 'new-password' : 'current-password'" [(ngModel)]="password" required [attr.aria-describedby]="problem() ? 'problem' : null">
             @if (creating()) { <small>{{ t().account.rule }}</small> }</label>
           <input class="trap" name="website" [(ngModel)]="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-          <button class="btn large" [disabled]="busy()">{{ creating() ? t().account.create : t().account.enter }}</button>
+          <button class="btn large" [attr.aria-disabled]="busy() || null">{{ creating() ? t().account.create : t().account.enter }}</button>
         </form>
         @if (creating()) { <p class="quiet">{{ t().account.has }} <a routerLink="/sign-in">{{ t().account.hasLink }}</a></p> }
         @else { <p class="quiet">{{ t().account.new }} <a routerLink="/sign-up">{{ t().account.newLink }}</a></p> }

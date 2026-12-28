@@ -100,7 +100,7 @@ export interface Slot {
     .event > * { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; flex: none }
     /* The line of now passes behind the words. */
     .event > :not(.side) { position: relative; z-index: 2; align-self: flex-start; max-width: 100%; background: inherit }
-    .side { position: absolute; right: 16px; top: 4px; display: grid; justify-items: end }
+    .side { position: absolute; right: 16px; top: 4px; z-index: 2; display: grid; justify-items: end; padding-left: 8px; background: inherit }
     .single-day strong { font-size: var(--text-md) }
     .done { background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--quiet) }
     .lifted { opacity: .4 }

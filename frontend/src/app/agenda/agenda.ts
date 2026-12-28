@@ -89,7 +89,7 @@ type View = (typeof VIEWS)[number];
     @media (max-width: 899px) {
       header { flex-wrap: wrap; gap: 8px 12px; padding: 12px 0 8px }
       .segmented { flex: 1; order: 3 }
-      .segmented button { flex: 1 }
+      .segmented button { flex: 1; min-width: 44px; padding: 0 8px }
       .strip { display: block; margin-bottom: 8px }
       .lone .icon-btn { display: none }
       .new { position: fixed; right: 16px; bottom: 88px; z-index: 5; width: 56px; height: 56px; padding: 0; border-radius: 20px; box-shadow: var(--shadow-3) }
@@ -192,7 +192,10 @@ export class Agenda {
 
   protected saved(text: string) {
     this.say(text, 'check');
-    void this.load();
+    // The booking that had the focus may be gone from the screen.
+    void this.load().then(() => setTimeout(() => {
+      if (document.activeElement === document.body) this.later('h1');
+    }));
   }
 
   protected say(text: string, icon: IconName) {

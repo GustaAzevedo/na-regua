@@ -32,7 +32,7 @@ type Section = 'profile' | 'services' | 'hours';
               <label class="field">{{ t().settings.phone }} <input class="input" name="phone" type="tel" [(ngModel)]="profile.phone" required [placeholder]="t().book.phoneExample"></label>
               <label class="field">{{ t().settings.city }} <input class="input" name="city" [(ngModel)]="profile.city" required maxlength="80"></label>
               @if (problem('profile'); as text) { <p class="alert" role="alert"><ui-icon name="warning" />{{ text }}</p> }
-              <div class="end"><button class="btn" [disabled]="busy()">{{ shop() ? t().settings.saveShop : t().settings.createShop }}</button>
+              <div class="end"><button class="btn" [attr.aria-disabled]="busy() || null">{{ shop() ? t().settings.saveShop : t().settings.createShop }}</button>
                 <p class="said" role="status">{{ said('profile') }}</p></div>
             </form>
           </section>
@@ -46,7 +46,7 @@ type Section = 'profile' | 'services' | 'hours';
                     @if (removing() === service.id) {
                       <p>{{ t().settings.sureRemove(service.name) }}</p>
                       <button type="button" class="btn soft" (click)="keep(service.id)">{{ t().settings.keep }}</button>
-                      <button type="button" class="btn danger" [disabled]="busy()" (click)="remove(service.id)">{{ t().settings.remove }}</button>
+                      <button type="button" class="btn danger" [attr.aria-disabled]="busy() || null" (click)="remove(service.id)">{{ t().settings.remove }}</button>
                     } @else {
                       <i [style.background]="'var(--tone-' + tone(service.name) + '-bar)'"></i><strong>{{ service.name }}</strong>
                       <span class="quiet num">{{ duration(service.durationMinutes) }}</span><span class="num price">{{ price(service.priceCents) }}</span>
@@ -62,7 +62,7 @@ type Section = 'profile' | 'services' | 'hours';
                 </select></label>
                 <label class="field">{{ t().settings.price }} <input class="input" name="price" inputmode="decimal" [(ngModel)]="service.price" required [placeholder]="t().settings.priceExample"></label>
                 @if (problem('services'); as text) { <p class="alert" role="alert"><ui-icon name="warning" />{{ text }}</p> }
-                <div class="end"><button class="btn" [disabled]="busy()"><ui-icon name="plus" />{{ t().settings.add }}</button><p class="said" role="status">{{ said('services') }}</p></div>
+                <div class="end"><button class="btn" [attr.aria-disabled]="busy() || null"><ui-icon name="plus" />{{ t().settings.add }}</button><p class="said" role="status">{{ said('services') }}</p></div>
               </form>
             </section>
 
@@ -84,7 +84,7 @@ type Section = 'profile' | 'services' | 'hours';
                   </fieldset>
                 }
                 @if (problem('hours'); as text) { <p class="alert" role="alert"><ui-icon name="warning" />{{ text }}</p> }
-                <div class="end"><button class="btn" [disabled]="busy()">{{ t().settings.saveHours }}</button><p class="said" role="status">{{ said('hours') }}</p></div>
+                <div class="end"><button class="btn" [attr.aria-disabled]="busy() || null">{{ t().settings.saveHours }}</button><p class="said" role="status">{{ said('hours') }}</p></div>
               </form>
             </section>
           }
@@ -115,6 +115,7 @@ type Section = 'profile' | 'services' | 'hours';
     form > .alert, form > .end { margin-top: 20px }
     .pairs > *, .add > * { margin-top: 0 !important }
     @media (max-width: 1240px) { fieldset { flex-wrap: wrap; gap: 4px 16px; padding: 12px 0 } .break { margin-left: 0 } fieldset .icon-btn { margin-left: auto } }
+    @media (max-width: 480px) { .page { margin-top: 52px } }
     @media (max-width: 899px) {
       .page { padding: 12px 0 88px; gap: 16px }
       section { padding: 20px 16px }

@@ -27,7 +27,7 @@
   --tone-1: light-dark(#d9e9fb, #18375b); --tone-1-ink: light-dark(#163f72, #d3e6fd); --tone-1-bar: #3f8be0;
   --tone-2: light-dark(#cdf1e8, #12413a); --tone-2-ink: light-dark(#0c5145, #baf1e4); --tone-2-bar: #14a38b;
   --tone-3: light-dark(#e9e3fe, #342a5e); --tone-3-ink: light-dark(#4a3196, #e0d7ff); --tone-3-bar: #8a6df0;
-  --tone-4: light-dark(#fcebc6, #463413); --tone-4-ink: light-dark(#6b4705, #ffe3aa); --tone-4-bar: #dc9a16;
+  --tone-4: light-dark(#fcebc6, #463413); --tone-4-ink: light-dark(#6b4705, #ffe3aa); --tone-4-bar: #b97d05;
   --tone-5: light-dark(#fde2e8, #4d2231); --tone-5-ink: light-dark(#852040, #ffd2dc); --tone-5-bar: #e0567a;
 }
 
@@ -36,6 +36,9 @@
 
 .center { width: min(100% - 48px, 1120px); margin-inline: auto }
 @media (max-width: 560px) { .center { width: calc(100% - 32px) } }
+
+/* The bar at the bottom of a phone must not cover what has the focus. */
+@media (max-width: 899px) { html { scroll-padding-bottom: 124px } }
 
 /* Customer pages */
 .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0 }

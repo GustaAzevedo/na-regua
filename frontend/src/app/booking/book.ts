@@ -58,7 +58,7 @@ import { TimeChoice } from './time-choice';
                 <small id="phone-problem" class="wrong" role="alert">{{ phoneProblem() }}</small>
                 <small id="use">{{ t().book.phoneUse }}</small></label>
               <input class="trap" name="website" [(ngModel)]="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-              <button class="btn large" [disabled]="busy()">{{ t().book.send }}</button>
+              <button class="btn large" [attr.aria-disabled]="busy() || null">{{ t().book.send }}</button>
             </form>
             <aside class="card">
               <h2>{{ t().book.yours }}</h2>
@@ -68,7 +68,7 @@ import { TimeChoice } from './time-choice';
                 <div><dt>{{ t().book.day }}</dt><dd>{{ longDate(date()) }}</dd></div>
                 <div><dt>{{ t().book.time }}</dt><dd class="num">{{ time() }}, {{ duration(service()!.durationMinutes) }}</dd></div>
               </dl>
-              <p class="total num">{{ price(service()!.priceCents) }}</p>
+              <p class="total num"><span class="quiet small">{{ t().book.total }}</span>{{ price(service()!.priceCents) }}</p>
             </aside>
           </div>
         } @else {
@@ -127,18 +127,18 @@ import { TimeChoice } from './time-choice';
     .hours .bone { height: 200px }
     .dock { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; min-height: 120px; padding: 24px; border-top: 1px solid var(--line) }
     .when { display: none }
-    .details { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 24px }
+    .details { display: grid; grid-template-columns: minmax(0, 1fr) 380px; align-items: start; gap: 24px }
     .details form { display: grid; align-content: start; gap: 32px; padding: 40px }
     .details aside { display: grid; align-content: start; gap: 24px; padding: 32px }
     .wrong { color: var(--danger); font-weight: 600 }
     .wrong:empty { display: none }
-    .back { display: inline-flex; align-items: center; justify-self: start; gap: 4px; min-height: 44px; margin-left: -4px; font-size: var(--text-sm); font-weight: 600; text-decoration: none }
+    .back { display: inline-flex; align-items: center; justify-self: start; gap: 4px; min-height: 44px; margin: -12px 0 -16px -4px; font-size: var(--text-sm); font-weight: 600; text-decoration: none }
     .back:hover { text-decoration: underline }
     dl { display: grid; gap: 12px; font-size: var(--text-sm) }
     dl div { display: flex; justify-content: space-between; gap: 16px }
     dt { color: var(--quiet) }
     dd { font-weight: 600; text-align: right }
-    .total { padding-top: 16px; border-top: 1px solid var(--line); font-size: var(--text-xl); font-weight: 600; line-height: 1.33; text-align: right }
+    .total { display: flex; align-items: baseline; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--line); font-size: var(--text-xl); font-weight: 600; line-height: 1.33 }
     .solo { width: 100%; max-width: 560px; margin-block: 0 }
     .ok { display: grid; place-content: center; width: 56px; height: 56px; border-radius: 50%; background: var(--good-soft); color: var(--good) }
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
@@ -164,6 +164,7 @@ import { TimeChoice } from './time-choice';
       .when { display: block; font-weight: 600; text-align: center }
       .details { grid-template-columns: 1fr; gap: 16px }
       .details form { gap: 20px; padding: 12px 20px 24px }
+      .back { margin-block: 0 -8px }
       .details aside { order: -1; gap: 20px; padding: 20px }
       .details aside h2, .details aside nr-ruler { display: none }
     }

@@ -18,7 +18,7 @@ const SHOWN = 3;
                   [attr.aria-label]="longDate(day) + ', ' + t().agenda.count(on(day).length)" (click)="opened.emit(day)">
             <b class="num">{{ dayNumber(day) }}</b>
             @for (one of on(day).slice(0, shown); track one.id) {
-              <span class="one" [style.--tone]="'var(--tone-' + tone(one) + ')'" [style.--ink]="'var(--tone-' + tone(one) + '-ink)'" [style.--bar]="'var(--tone-' + tone(one) + '-bar)'"><span class="num">{{ shortTime(one.startsAt) }}</span> {{ one.customerName }}</span>
+              <span class="one" [class.done]="one.status === 'COMPLETED'" [style.--tone]="'var(--tone-' + tone(one) + ')'" [style.--ink]="'var(--tone-' + tone(one) + '-ink)'" [style.--bar]="'var(--tone-' + tone(one) + '-bar)'"><span class="num">{{ shortTime(one.startsAt) }}</span> {{ one.customerName }}</span>
             }
             @if (on(day).length > shown) { <span class="more">{{ t().agenda.more(on(day).length - shown) }}</span> }
           </button>
@@ -42,6 +42,7 @@ const SHOWN = 3;
     .one { padding: 4px 8px; border-radius: 4px; background: var(--tone); color: var(--ink); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
     .one .num { font-weight: 500 }
     .more { padding-left: 8px; color: var(--quiet); font-weight: 600 }
+    @media (min-width: 900px) { .done { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--quiet) } }
     @media (max-width: 899px) {
       ul { grid-template-rows: repeat(var(--weeks), minmax(72px, 1fr)) }
       .names span { padding: 8px 0; text-align: center }
@@ -49,6 +50,7 @@ const SHOWN = 3;
       b, .more { grid-column: 1 / -1 }
       .more { padding: 0; font-size: 0 }
       .one { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: var(--bar); font-size: 0 }
+      .done { opacity: .45 }
     }`,
 })
 export class MonthGrid {
