@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app';
+import { language } from '../shared/language';
 import { WEEKDAYS } from '../shared/time';
 
 const shop = {
@@ -39,6 +40,7 @@ describe('booking', () => {
   };
 
   beforeEach(async () => {
+    language.set('en');
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter(routes, withComponentInputBinding())],
     });
@@ -52,10 +54,10 @@ describe('booking', () => {
 
   it('sends the chosen time and shows a link that cancels it', async () => {
     await press('10:15');
-    await press('Continuar com 10:15');
+    await press('Continue with 10:15');
     type('name', 'Ana Souza');
     type('phone', '(48) 90000-0000');
-    await press('Agendar');
+    await press('Book');
 
     const request = http.expectOne('/api/shops/central/appointments');
     expect(request.request.body).toMatchObject({ serviceId: 's1', customerName: 'Ana Souza', customerPhone: '(48) 90000-0000' });
@@ -64,22 +66,40 @@ describe('booking', () => {
     request.flush({ id: 'a1', shop: 'Central', service: 'Corte', startsAt: `${date}T10:15:00`, endsAt: `${date}T11:00:00`, cancelCode: 'secret' });
     await settle();
 
-    expect(page.querySelector('h1')!.textContent).toContain('Marcado, Ana.');
-    expect(page.querySelector<HTMLInputElement>('.copy')!.value).toMatch(/\/cancelar\/a1#secret$/);
+    expect(page.querySelector('h1')!.textContent).toContain('Booked, Ana.');
+    expect(page.querySelector<HTMLInputElement>('.copy')!.value).toMatch(/\/cancel\/a1#secret$/);
+  });
+
+  it('changes the language without losing the choice', async () => {
+    await press('10:15');
+    const picker = page.querySelector<HTMLSelectElement>('nr-language select')!;
+    picker.value = 'pt';
+    picker.dispatchEvent(new Event('change'));
+    await settle();
+
+    expect(page.querySelector('h1')!.textContent).toBe('Quando fica bom?');
+    expect(page.querySelector('.dock')!.textContent).toContain('Continuar com 10:15');
+  });
+
+  it('keeps the field for bots away from people', async () => {
+    await press('Continue with 09:00');
+    const trap = page.querySelector<HTMLInputElement>('[name=website]')!;
+
+    expect([trap.tabIndex, trap.getAttribute('aria-hidden'), trap.value]).toEqual([-1, 'true', '']);
   });
 
   it('returns to fresh times, keeping the form, when someone else took the slot', async () => {
-    await press('Continuar com 09:00');
+    await press('Continue with 09:00');
     type('name', 'Ana Souza');
     type('phone', '48900000000');
-    await press('Agendar');
+    await press('Book');
     await answer('/api/shops/central/appointments', { code: 'SLOT_TAKEN' }, 409);
     await answer('/api/shops/central', shop);
     await answer('/api/shops/central/free-times', ['10:15:00']);
 
     expect(TestBed.inject(Router).url).toBe('/b/central');
-    expect(page.querySelector('[role=alert]')!.textContent).toContain('Alguém acabou de pegar esse horário');
-    await press('Continuar com 10:15');
+    expect(page.querySelector('[role=alert]')!.textContent).toContain('Someone just took this time');
+    await press('Continue with 10:15');
     await settle();
     expect(page.querySelector<HTMLInputElement>('[name=name]')!.value).toBe('Ana Souza');
   });

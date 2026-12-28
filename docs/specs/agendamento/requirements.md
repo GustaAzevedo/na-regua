@@ -1,6 +1,6 @@
 # Agendamento: requisitos
 
-Status: API e telas entregues em 27/12/2026.
+Status: API e telas entregues em 27/12/2026. Segurança e idiomas em 28/12/2026.
 
 ## Problema
 
@@ -28,3 +28,12 @@ Pagamento, mais de um barbeiro por barbearia, avisos por WhatsApp ou e-mail, fer
 | A10 | Uma pessoa leiga sobe tudo com um clique | Ensaio manual no Windows. Falta testar no Mac |
 | A11 | O cliente agenda pelo celular em até três telas | `book.spec.ts` e ensaio no navegador |
 | A12 | O dono vê o próximo cliente assim que abre a agenda | `day.spec.ts` e ensaio no navegador |
+| A13 | Toda rota do dono exige o papel `OWNER`, e rota nova nasce negada | `SecurityTest.everyRouteIsClosedUnlessItIsOnTheList` |
+| A14 | Depois de 5 senhas erradas, o visitante espera 15 minutos naquela conta | `SecurityTest.guessingAPasswordStopsWorkingEvenWithTheRightOne` |
+| A15 | Quem insiste em pedidos demais fica bloqueado por 15 minutos, sem afetar os outros | `SecurityTest.aFloodIsRefusedThenTheAddressIsBlocked` |
+| A16 | SQL digitado em qualquer campo é tratado como texto | `SecurityTest.sqlInTheInputIsJustText` |
+| A17 | Entrada estranha nunca causa erro 500 | `SecurityTest.strangeInputNeverBreaksTheServer` |
+| A18 | Robô que preenche o campo escondido é recusado, e pessoas não o encontram | `SecurityTest.aBotThatFillsTheHiddenFieldIsRefused` e `book.spec.ts` |
+| A19 | Um celular tem até 3 horários futuros por barbearia | `ApiTest.onePhoneCannotFillTheCalendar` |
+| A20 | Nome e celular somem 180 dias depois, e o histórico fica | `ApiTest.oldCustomersAreForgottenAndTheHistoryStays` |
+| A21 | As telas existem em inglês e português, e trocar o idioma não perde a escolha | `book.spec.ts` e `calendar.spec.ts` |

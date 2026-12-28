@@ -33,7 +33,11 @@ public class ShopAgenda {
     /** Without a date, shows today in the shop's time zone. */
     public Day day(UUID ownerId, LocalDate date) {
         BookableShop shop = shops.ownedBy(ownerId);
-        LocalDate chosen = date == null ? clock.instant().atZone(shop.zone()).toLocalDate() : date;
+        LocalDate today = clock.instant().atZone(shop.zone()).toLocalDate();
+        LocalDate chosen = date == null ? today : date;
+        if (Math.abs(chosen.getYear() - today.getYear()) > 10) {
+            throw DomainException.invalid("DATE_OUT_OF_RANGE", "the agenda shows up to 10 years around today");
+        }
         return new Day(chosen, shop.zone(), appointments.findByShop(shop.id(), shop.day(chosen)));
     }
 

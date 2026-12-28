@@ -4,6 +4,8 @@ import com.naregua.booking.application.Booking;
 import com.naregua.booking.application.ShopAgenda;
 import com.naregua.booking.domain.Appointment;
 import com.naregua.shared.DomainException;
+import com.naregua.shared.web.Bots;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -25,7 +27,8 @@ import java.util.UUID;
 @RestController
 class BookingController {
 
-    record BookingBody(UUID serviceId, LocalDateTime startsAt, String customerName, String customerPhone) {
+    record BookingBody(UUID serviceId, LocalDateTime startsAt, String customerName, String customerPhone,
+                       String website) {
     }
 
     record CancellationBody(String code) {
@@ -63,7 +66,9 @@ class BookingController {
 
     @PostMapping("/shops/{slug}/appointments")
     @ResponseStatus(HttpStatus.CREATED)
-    ConfirmationResponse book(@PathVariable String slug, @RequestBody BookingBody body) {
+    ConfirmationResponse book(@PathVariable String slug, @RequestBody BookingBody body,
+                              HttpServletRequest request) {
+        Bots.refuse(body.website(), request);
         if (body.serviceId() == null || body.startsAt() == null) {
             throw DomainException.invalid("REQUIRED_FIELD", "service and time are required");
         }

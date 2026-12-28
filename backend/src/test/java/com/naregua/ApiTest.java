@@ -1,7 +1,8 @@
 package com.naregua;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import com.naregua.booking.domain.AppointmentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,7 +14,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -38,12 +39,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 /** Real HTTP, real PostgreSQL and real cookies. Each visitor is a separate browser. */
 @Testcontainers
 @Import(ApiTest.FixedTime.class)
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        // Every visitor here has the same address. SecurityTest checks the limits.
+        properties = {"naregua.guard.sensitive-per-minute=1000", "naregua.guard.writes-per-minute=1000"})
 class ApiTest {
 
     @Container
     @ServiceConnection
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
 
     /** Monday, 4 January 2027, 08:00 in São Paulo. */
     private static final Instant MONDAY_8AM = Instant.parse("2027-01-04T11:00:00Z");
@@ -65,6 +68,8 @@ class ApiTest {
     ObjectMapper json;
     @Autowired
     JdbcClient jdbc;
+    @Autowired
+    AppointmentRepository appointments;
 
     private Visitor owner;
     private Visitor customer;
@@ -77,24 +82,24 @@ class ApiTest {
         customer = new Visitor();
         customer.get("/shops"); // Any page gives the browser its CSRF cookie.
         owner = ownerWithShop("ana@example.com", "central");
-        cutId = owner.get("/my/shop").body.at("/services/0/id").asText();
+        cutId = owner.get("/my/shop").body.at("/services/0/id").asString();
     }
 
     @Test
     void customerFindsAShopBooksAndCancels() throws Exception {
-        assertThat(customer.get("/shops?search=CENT").body.at("/0/slug").asText()).isEqualTo("central");
+        assertThat(customer.get("/shops?search=CENT").body.at("/0/slug").asString()).isEqualTo("central");
         assertThat(freeTimes()).startsWith("09:00:00", "09:15:00");
 
         var booked = book(customer, "2027-01-04T09:00:00");
 
         assertThat(booked.status).isEqualTo(201);
-        assertThat(booked.body.get("startsAt").asText()).isEqualTo("2027-01-04T09:00:00");
-        assertThat(booked.body.get("endsAt").asText()).isEqualTo("2027-01-04T09:45:00");
+        assertThat(booked.body.get("startsAt").asString()).isEqualTo("2027-01-04T09:00:00");
+        assertThat(booked.body.get("endsAt").asString()).isEqualTo("2027-01-04T09:45:00");
         assertThat(freeTimes()).startsWith("09:45:00");
 
-        String cancellation = "/appointments/" + booked.body.get("id").asText() + "/cancellation";
+        String cancellation = "/appointments/" + booked.body.get("id").asString() + "/cancellation";
         assertThat(customer.post(cancellation, Map.of("code", "guess")).status).isEqualTo(404);
-        assertThat(customer.post(cancellation, Map.of("code", booked.body.get("cancelCode").asText())).status).isEqualTo(204);
+        assertThat(customer.post(cancellation, Map.of("code", booked.body.get("cancelCode").asString())).status).isEqualTo(204);
         assertThat(freeTimes()).startsWith("09:00:00");
     }
 
@@ -106,7 +111,8 @@ class ApiTest {
             visitor.get("/shops");
             // Different starts that all overlap each other.
             String start = List.of("09:00", "09:15", "09:30").get(i % 3);
-            attempts.add(() -> book(visitor, "2027-01-04T" + start + ":00"));
+            String phone = "489000000" + (10 + i);
+            attempts.add(() -> book(visitor, "2027-01-04T" + start + ":00", phone));
         }
         var pool = Executors.newFixedThreadPool(attempts.size());
         try {
@@ -127,7 +133,7 @@ class ApiTest {
 
     @Test
     void ownerSeesTheDayAndCompletesAnAppointment() throws Exception {
-        String id = book(customer, "2027-01-04T09:00:00").body.get("id").asText();
+        String id = book(customer, "2027-01-04T09:00:00").body.get("id").asString();
         String completion = "/my/appointments/" + id + "/completion";
 
         assertThat(owner.post(completion, Map.of()).code()).isEqualTo("NOT_STARTED");
@@ -135,9 +141,9 @@ class ApiTest {
         assertThat(owner.post(completion, Map.of()).status).isEqualTo(204);
 
         var day = owner.get("/my/appointments").body;
-        assertThat(day.get("date").asText()).isEqualTo("2027-01-04");
-        assertThat(day.at("/appointments/0/status").asText()).isEqualTo("COMPLETED");
-        assertThat(day.at("/appointments/0/customerName").asText()).isEqualTo("Bruno");
+        assertThat(day.get("date").asString()).isEqualTo("2027-01-04");
+        assertThat(day.at("/appointments/0/status").asString()).isEqualTo("COMPLETED");
+        assertThat(day.at("/appointments/0/customerName").asString()).isEqualTo("Bruno");
     }
 
     @Test
@@ -150,8 +156,32 @@ class ApiTest {
     }
 
     @Test
+    void onePhoneCannotFillTheCalendar() throws Exception {
+        for (String day : List.of("04", "11", "18")) {
+            assertThat(book(customer, "2027-01-" + day + "T09:00:00").status).isEqualTo(201);
+        }
+
+        assertThat(book(customer, "2027-01-25T09:00:00").code()).isEqualTo("BOOKING_LIMIT");
+        assertThat(book(customer, "2027-01-25T09:00:00", "48922223333").status).isEqualTo(201);
+    }
+
+    @Test
+    void oldCustomersAreForgottenAndTheHistoryStays() throws Exception {
+        book(customer, "2027-01-04T09:00:00");
+        book(customer, "2027-01-11T09:00:00");
+
+        assertThat(appointments.forgetCustomersBefore(MONDAY_8AM.plus(Duration.ofDays(2)))).isEqualTo(1);
+
+        var old = owner.get("/my/appointments?date=2027-01-04").body.at("/appointments/0");
+        assertThat(old.get("customerName").asString()).isEqualTo("-");
+        assertThat(old.get("priceCents").asInt()).isEqualTo(5000);
+        assertThat(owner.get("/my/appointments?date=2027-01-11").body.at("/appointments/0/customerName").asString()).isEqualTo("Bruno");
+        assertThat(owner.get("/my/appointments?date=9999-01-01").code()).isEqualTo("DATE_OUT_OF_RANGE");
+    }
+
+    @Test
     void anOwnerNeverReachesAnotherShop() throws Exception {
-        String id = book(customer, "2027-01-04T09:00:00").body.get("id").asText();
+        String id = book(customer, "2027-01-04T09:00:00").body.get("id").asString();
         var rival = ownerWithShop("rival@example.com", "rival");
 
         assertThat(rival.get("/my/appointments").body.get("appointments")).isEmpty();
@@ -195,7 +225,7 @@ class ApiTest {
         assertThat(wrong.status).isEqualTo(401);
         assertThat(unknown).isEqualTo(wrong);
         assertThat(customer.post("/session", Map.of("email", " ANA@example.com ", "password", PASSWORD)).status).isEqualTo(200);
-        assertThat(customer.get("/session").body.get("email").asText()).isEqualTo("ana@example.com");
+        assertThat(customer.get("/session").body.get("email").asString()).isEqualTo("ana@example.com");
         assertThat(customer.send("DELETE", "/session", null).status).isEqualTo(204);
         assertThat(customer.get("/my/shop").status).isEqualTo(401);
     }
@@ -245,20 +275,24 @@ class ApiTest {
     }
 
     private Answer book(Visitor visitor, String startsAt) throws Exception {
+        return book(visitor, startsAt, "(48) 91111-2222");
+    }
+
+    private Answer book(Visitor visitor, String startsAt, String phone) throws Exception {
         return visitor.post("/shops/central/appointments", Map.of("serviceId", cutId, "startsAt", startsAt,
-                "customerName", "Bruno", "customerPhone", "(48) 91111-2222"));
+                "customerName", "Bruno", "customerPhone", phone));
     }
 
     private List<String> freeTimes() throws Exception {
         var times = new ArrayList<String>();
         customer.get("/shops/central/free-times?date=2027-01-04&serviceId=" + cutId).body
-                .forEach(time -> times.add(time.asText()));
+                .forEach(time -> times.add(time.asString()));
         return times;
     }
 
     private record Answer(int status, JsonNode body) {
         String code() {
-            return body.path("code").asText();
+            return body.path("code").asString();
         }
     }
 

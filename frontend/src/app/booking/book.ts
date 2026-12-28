@@ -2,6 +2,7 @@ import { Component, computed, effect, ElementRef, inject, input, signal, viewChi
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+import { LanguagePicker, t } from '../shared/language';
 import { price } from '../shared/money';
 import { problemCode, problemText } from '../shared/problem';
 import { Ruler } from '../shared/ruler';
@@ -15,76 +16,77 @@ const SHOWN = 8;
 
 @Component({
   selector: 'nr-book',
-  imports: [FormsModule, Ruler, RouterLink],
+  imports: [FormsModule, LanguagePicker, Ruler, RouterLink],
   template: `
     <main class="phone">
       @if (confirmation(); as done) {
-        <h1 #title tabindex="-1">Marcado, {{ firstName() }}.</h1>
-        <p class="lead">{{ longDate(date()) }}, das {{ shortTime(done.startsAt) }} às {{ shortTime(done.endsAt) }}, na {{ done.shop }}.</p>
+        <h1 #title tabindex="-1">{{ t().book.done(firstName()) }}</h1>
+        <p class="lead">{{ t().book.summary(longDate(date()), shortTime(done.startsAt), shortTime(done.endsAt), done.shop) }}</p>
         @if (ruler(); as r) { <nr-ruler [from]="r.from" [to]="r.to" [marks]="chosenOnly()" /> }
         <section>
-          <h2>Se precisar cancelar</h2>
-          <p>Guarde o link abaixo. É só com ele que dá para cancelar por aqui, até a hora marcada.</p>
-          <input class="copy" readonly [value]="cancelLink()" aria-label="Link para cancelar" #link (focus)="link.select()">
-          <button type="button" class="btn" (click)="copy(link)">{{ copied() ? 'Link copiado' : 'Copiar link' }}</button>
-          <a class="btn second" [routerLink]="['/cancelar', done.id]" [fragment]="done.cancelCode">Cancelar horário</a>
+          <h2>{{ t().book.keepTitle }}</h2>
+          <p>{{ t().book.keep }}</p>
+          <input class="copy" readonly [value]="cancelLink()" [attr.aria-label]="t().book.link" #link (focus)="link.select()">
+          <button type="button" class="btn" (click)="copy(link)">{{ copied() ? t().book.copied : t().book.copy }}</button>
+          <a class="btn second" [routerLink]="['/cancel', done.id]" [fragment]="done.cancelCode">{{ t().book.cancel }}</a>
         </section>
       } @else if (shop(); as current) {
-        @if (passo() === 'dados' && time() && service()) {
-          <a class="link" [routerLink]="[]">Voltar</a>
-          <h1 #title tabindex="-1">{{ longDate(date()) }}, às {{ time() }}</h1>
+        @if (step() === 'details' && time() && service()) {
+          <a class="link" [routerLink]="[]">{{ t().back }}</a>
+          <h1 #title tabindex="-1">{{ t().book.at(longDate(date()), time()) }}</h1>
           <p class="lead">{{ service()!.name }}, {{ duration(service()!.durationMinutes) }}, {{ price(service()!.priceCents) }}</p>
           <form class="fields" (ngSubmit)="book()">
-            <label>Seu nome <input name="name" autocomplete="name" [(ngModel)]="name" required maxlength="80"></label>
-            <label>Celular <input name="phone" type="tel" autocomplete="tel" [(ngModel)]="phone" required placeholder="(48) 90000-0000" [attr.aria-describedby]="problem() ? 'erro' : null"></label>
-            <p>A barbearia usa seu celular só para falar deste horário.</p>
-            @if (problem()) { <p id="erro" class="problem" role="alert">{{ problem() }}</p> }
-            <button class="btn" [disabled]="busy()">Agendar</button>
+            <label>{{ t().book.name }} <input name="name" autocomplete="name" [(ngModel)]="name" required maxlength="80"></label>
+            <label>{{ t().book.phone }} <input name="phone" type="tel" autocomplete="tel" [(ngModel)]="phone" required [placeholder]="t().book.phoneExample" [attr.aria-describedby]="problem() ? 'problem' : null"></label>
+            <p>{{ t().book.phoneUse }}</p>
+            <input class="trap" name="website" [(ngModel)]="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+            @if (problem()) { <p id="problem" class="problem" role="alert">{{ problem() }}</p> }
+            <button class="btn" [disabled]="busy()">{{ t().book.send }}</button>
           </form>
         } @else {
-          <header><h2>{{ current.profile.name }}</h2><p>{{ current.profile.city }}</p></header>
-          <h1 #title tabindex="-1">Quando fica bom?</h1>
+          <header class="top"><div><h2>{{ current.profile.name }}</h2><p>{{ current.profile.city }}</p></div><nr-language /></header>
+          <h1 #title tabindex="-1">{{ t().book.title }}</h1>
           @if (problem()) { <p class="problem" role="alert">{{ problem() }}</p> }
           @if (!current.services.length || !days().length) {
-            <p class="lead">Esta barbearia ainda não abriu a agenda. Volte mais tarde.</p>
+            <p class="lead">{{ t().book.closed }}</p>
           } @else {
-            <div class="services" role="group" aria-label="Serviço">
+            <div class="services" role="group" [attr.aria-label]="t().book.service">
               @for (option of current.services; track option.id) {
                 <button type="button" class="pick" [attr.aria-pressed]="option.id === service()?.id" (click)="chooseService(option)">
                   <strong>{{ option.name }}</strong><span>{{ duration(option.durationMinutes) }}</span><span>{{ price(option.priceCents) }}</span></button>
               }
             </div>
-            <div class="days" role="group" aria-label="Dia">
+            <div class="days" role="group" [attr.aria-label]="t().book.day">
               @for (day of days(); track day) {
                 <button type="button" class="pick" [attr.aria-pressed]="day === date()" [attr.aria-label]="longDate(day)" (click)="chooseDay(day)">
                   <span>{{ shortWeekday(day) }}</span><span>{{ dayNumber(day) }}</span></button>
               }
             </div>
             @if (ruler(); as r) { <nr-ruler [from]="r.from" [to]="r.to" [marks]="r.marks" /> }
-            <p class="sr" role="status">{{ times() === null ? '' : times()!.length + ' horários livres' }}</p>
+            <p class="sr" role="status">{{ times() === null ? '' : t().book.free(times()!.length) }}</p>
             <div class="times">
               @for (part of parts(); track part.name) {
-                <div role="group" [attr.aria-label]="part.name">
-                  <h3>{{ part.name }}</h3>
+                <div role="group" [attr.aria-label]="t().book.parts[part.name]">
+                  <h3>{{ t().book.parts[part.name] }}</h3>
                   <div class="grid">
                     @for (option of visible(part); track option) {
                       <button type="button" class="pick hour" [attr.aria-pressed]="option === time()" (click)="time.set(option)">{{ option }}</button>
                     }
                     @if (visible(part).length < part.times.length) {
-                      <button type="button" class="pick" (click)="expand(part.name)" [attr.aria-label]="'Mais horários: ' + part.name">Mais</button>
+                      <button type="button" class="pick" (click)="expand(part.name)" [attr.aria-label]="t().book.moreOf(t().book.parts[part.name])">{{ t().book.more }}</button>
                     }
                   </div>
                 </div>
               }
-              @if (times()?.length === 0) { <p class="lead">Não há horário livre neste dia. Tente outro.</p> }
+              @if (times()?.length === 0) { <p class="lead">{{ t().book.full }}</p> }
             </div>
-            @if (time()) { <div class="dock"><a class="btn" [routerLink]="[]" [queryParams]="{ passo: 'dados' }">Continuar com {{ time() }}</a></div> }
+            @if (time()) { <div class="dock"><a class="btn" [routerLink]="[]" [queryParams]="{ step: 'details' }">{{ t().book.next(time()) }}</a></div> }
           }
         }
       } @else if (problem()) {
-        <h1>Não deu para abrir</h1>
+        <h1>{{ t().book.failed }}</h1>
         <p class="problem" role="alert">{{ problem() }}</p>
-        <a class="btn second" routerLink="/">Ver barbearias</a>
+        <a class="btn second" routerLink="/">{{ t().book.others }}</a>
       }
     </main>`,
   styles: `
@@ -109,7 +111,7 @@ export class Book {
 
   readonly slug = input.required<string>();
   /** From the address, so the browser's back button returns to the times. */
-  readonly passo = input<string>();
+  readonly step = input<string>();
 
   protected readonly shop = signal<Shop | null>(null);
   protected readonly service = signal<OfferedService | null>(null);
@@ -122,6 +124,9 @@ export class Book {
   protected readonly copied = signal(false);
   private readonly expanded = signal<string[]>([]);
   private readonly title = viewChild<ElementRef<HTMLElement>>('title');
+  protected readonly t = t;
+  /** Hidden from people. Only a bot fills it in. */
+  protected website = '';
   protected name = '';
   protected phone = '';
 
@@ -139,7 +144,7 @@ export class Book {
   protected readonly chosenOnly = computed(() => this.ruler()?.marks.filter((mark) => mark.kind === 'chosen') ?? []);
   protected readonly cancelLink = computed(() => {
     const done = this.confirmation();
-    return done ? `${location.origin}/cancelar/${done.id}#${done.cancelCode}` : '';
+    return done ? `${location.origin}/cancel/${done.id}#${done.cancelCode}` : '';
   });
   /** Ignores the answer of an older choice that arrives late. */
   private request = 0;
@@ -163,8 +168,8 @@ export class Book {
     });
   }
 
-  protected firstName() {
-    return this.name.trim().split(/\s+/)[0];
+  protected firstName(): string {
+    return this.name.trim().split(/\s+/)[0] ?? '';
   }
 
   protected visible(part: { name: string; times: LocalTime[] }): LocalTime[] {
@@ -193,7 +198,7 @@ export class Book {
     this.problem.set('');
     try {
       this.confirmation.set(await firstValueFrom(this.appointments.book(
-        this.slug(), this.service()!.id, this.date(), this.time(), this.name, this.phone)));
+        this.slug(), this.service()!.id, this.date(), this.time(), this.name, this.phone, this.website)));
     } catch (error) {
       if (['SLOT_TAKEN', 'SHOP_CLOSED', 'TIME_IN_THE_PAST', 'SERVICE_NOT_FOUND'].includes(problemCode(error))) {
         // The choice is gone: go back with fresh times and keep what the person typed.

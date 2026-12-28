@@ -8,15 +8,14 @@ spring:
   flyway:
     # Flyway keeps its own table here. Each context has a schema of its own.
     default-schema: public
-  jackson:
-    deserialization:
-      fail-on-null-for-primitives: true
   autoconfigure:
     # Accounts live in the identity context, so Spring's default user isn't created.
-    exclude: org.springframework.boot.autoconfigure.security.servlet.UserDetailsServiceAutoConfiguration
+    exclude: org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration
 
 naregua:
   demo-password: ${NAREGUA_DEMO_PASSWORD:}
+  # Names and phones of customers are erased this long after the appointment.
+  keep-customers-for-days: ${NAREGUA_KEEP_CUSTOMERS_FOR_DAYS:180}
 
 server:
   port: 8080
@@ -43,6 +42,9 @@ management:
         enabled: true
 
 springdoc:
+  # Turn off on the internet.
+  api-docs:
+    enabled: ${NAREGUA_DOCS:true}
   swagger-ui:
     csrf:
       enabled: true

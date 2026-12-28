@@ -10,6 +10,8 @@
 | Sessão em cookie, sem token no navegador | Um script malicioso não consegue ler a sessão | Exige proteção contra CSRF. Reiniciar a API encerra os logins |
 | SQL direto, sem JPA | A regra central está no SQL, e os objetos do domínio são imutáveis | Mais SQL escrito à mão |
 | Nome e preço copiados para o agendamento | O histórico não muda quando o preço muda | Dado repetido de propósito |
+| Contadores de abuso na memória da API | Nada novo para instalar e operar | Vale para uma instância. Com mais, use um lugar comum, como Redis |
+| Usuário do banco sem poder de administrador | Uma falha na API não vira acesso ao servidor do banco | Um passo a mais na subida, o serviço `db-role` |
 
 ## Telas
 

@@ -44,11 +44,11 @@ class DemoShop implements ApplicationRunner {
             return;
         }
         UUID owner = accounts.register(EMAIL, password).id();
-        shops.saveProfile(owner, new Barbershop.Profile("barbearia-exemplo", "Barbearia Exemplo", "4800000000",
+        shops.saveProfile(owner, new Barbershop.Profile("sample-barbershop", "Sample Barbershop", "4800000000",
                 "Florianópolis", ZoneId.of("America/Sao_Paulo")));
-        shops.addService(owner, "Corte", 45, 5000);
-        shops.addService(owner, "Barba", 30, 3500);
-        shops.addService(owner, "Corte e barba", 75, 8000);
+        shops.addService(owner, "Haircut", 45, 5000);
+        shops.addService(owner, "Beard trim", 30, 3500);
+        shops.addService(owner, "Haircut and beard", 75, 8000);
         List<OpeningPeriod> periods = new ArrayList<>();
         for (DayOfWeek day : EnumSet.range(DayOfWeek.TUESDAY, DayOfWeek.SATURDAY)) {
             periods.add(new OpeningPeriod(day, LocalTime.of(9, 0), LocalTime.of(12, 0)));

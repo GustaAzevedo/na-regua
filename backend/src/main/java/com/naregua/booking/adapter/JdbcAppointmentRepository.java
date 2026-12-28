@@ -76,6 +76,25 @@ class JdbcAppointmentRepository implements AppointmentRepository {
                 .params(shopId, utc(period.end()), utc(period.start())).query(ROW).list();
     }
 
+    @Override
+    public int countUpcoming(UUID shopId, String phone, Instant now) {
+        // Released when the transaction ends.
+        jdbc.sql("select pg_advisory_xact_lock(hashtextextended(?, 0))").param(shopId + phone)
+                .query((row, index) -> true).list();
+        return jdbc.sql("""
+                        select count(*) from booking.appointment
+                        where shop_id = ? and customer_phone = ? and status = 'BOOKED' and starts_at > ?""")
+                .params(shopId, phone, utc(now)).query(Integer.class).single();
+    }
+
+    @Override
+    public int forgetCustomersBefore(Instant moment) {
+        return jdbc.sql("""
+                        update booking.appointment set customer_name = '-', customer_phone = '00000000'
+                        where ends_at < ? and customer_phone <> '00000000'""")
+                .param(utc(moment)).update();
+    }
+
     private static OffsetDateTime utc(Instant instant) {
         return instant.atOffset(ZoneOffset.UTC);
     }

@@ -20,7 +20,7 @@ public class ShopDirectory {
     }
 
     public List<Barbershop.Profile> search(String text) {
-        return shops.search(text == null ? "" : text.strip(), PAGE);
+        return shops.search(text == null ? "" : text.replaceAll("\\p{Cntrl}", "").strip(), PAGE);
     }
 
     public Barbershop get(String slug) {

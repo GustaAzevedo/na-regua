@@ -3,27 +3,28 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { catchError, debounceTime, EMPTY, startWith, Subject, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { LanguagePicker, t } from '../shared/language';
 import { problemText } from '../shared/problem';
 import { Profile } from '../shop/shop';
 import { Shops } from '../shop/shops';
 
 @Component({
   selector: 'nr-shop-list',
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, LanguagePicker, RouterLink],
   template: `
     <main class="phone">
-      <strong>Na Régua</strong>
-      <h1>Onde você corta?</h1>
-      <label>Barbearia ou cidade <input type="search" [(ngModel)]="text" (ngModelChange)="typed.next()"></label>
+      <div class="top"><strong>Na Régua</strong><nr-language /></div>
+      <h1>{{ t().shops.title }}</h1>
+      <label>{{ t().shops.search }} <input type="search" [(ngModel)]="text" (ngModelChange)="typed.next()"></label>
       @if (problem()) { <p class="problem" role="alert">{{ problem() }}</p> }
       @if (shops(); as found) {
         <ul>
           @for (shop of found; track shop.slug) {
             <li><a [routerLink]="['/b', shop.slug]"><strong>{{ shop.name }}</strong><span>{{ shop.city }}</span></a></li>
-          } @empty { <li>{{ text ? 'Nenhuma barbearia com esse nome ou cidade.' : 'Ainda não há barbearias aqui.' }}</li> }
+          } @empty { <li>{{ text ? t().shops.none : t().shops.empty }}</li> }
         </ul>
       }
-      <p>Tem uma barbearia? <a routerLink="/entrar">Entre na sua agenda</a></p>
+      <p>{{ t().shops.owner }} <a routerLink="/sign-in">{{ t().shops.enter }}</a></p>
     </main>`,
   styles: `
     ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
@@ -32,6 +33,7 @@ import { Shops } from '../shop/shops';
 })
 export class ShopList {
   private readonly api = inject(Shops);
+  protected readonly t = t;
   protected text = '';
   protected readonly typed = new Subject<void>();
   protected readonly shops = signal<Profile[] | null>(null);

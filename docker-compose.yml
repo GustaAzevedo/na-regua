@@ -19,16 +19,35 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # Creates the limited user of the API, then ends.
+  db-role:
+    image: postgres:16-alpine
+    command: ["psql", "-q", "-h", "db", "-U", "naregua", "-d", "naregua", "-f", "/app-role.sql"]
+    environment:
+      PGPASSWORD: ${NAREGUA_DB_PASSWORD}
+      NAREGUA_APP_DB_PASSWORD: ${NAREGUA_APP_DB_PASSWORD:?Run the start script, or copy .env.example to .env and set the passwords}
+    volumes: ["./database/app-role.sql:/app-role.sql:ro"]
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [data]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+
   api:
     build: ./backend
     environment:
       NAREGUA_DB_URL: jdbc:postgresql://db:5432/naregua
-      NAREGUA_DB_USER: naregua
-      NAREGUA_DB_PASSWORD: ${NAREGUA_DB_PASSWORD}
+      NAREGUA_DB_USER: naregua_app
+      NAREGUA_DB_PASSWORD: ${NAREGUA_APP_DB_PASSWORD}
       NAREGUA_DEMO_PASSWORD: ${NAREGUA_DEMO_PASSWORD:-}
+      NAREGUA_SECURE_COOKIE: ${NAREGUA_SECURE_COOKIE:-false}
+      NAREGUA_DOCS: ${NAREGUA_DOCS:-true}
     depends_on:
-      db:
-        condition: service_healthy
+      db-role:
+        condition: service_completed_successfully
     networks: [data, web]
     read_only: true
     tmpfs: [/tmp]

@@ -17,6 +17,10 @@ a { color: inherit; text-underline-offset: 3px }
 .lead { font-size: 19px; line-height: 1.42 }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px }
+/* A field for bots. People never see it or reach it with the keyboard. */
+.trap { position: absolute; left: -9999px; width: 1px; min-height: 0; height: 1px; padding: 0; border: 0 }
+
 .phone { display: grid; gap: 24px; align-content: start; max-width: 438px; min-height: 100dvh; margin-inline: auto; padding: 28px 24px 32px }
 .wide { max-width: 1440px; margin-inline: auto; padding: 28px var(--edge) 64px }
 .wide h1 { font-size: clamp(38px, 4.75vw, 68px) }

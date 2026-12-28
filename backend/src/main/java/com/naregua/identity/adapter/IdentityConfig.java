@@ -3,10 +3,12 @@ package com.naregua.identity.adapter;
 import com.naregua.identity.application.OwnerAccounts;
 import com.naregua.identity.domain.OwnerRepository;
 import com.naregua.identity.domain.PasswordHasher;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -47,7 +49,8 @@ class IdentityConfig {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http, SecurityContextRepository contexts) throws Exception {
+    SecurityFilterChain security(HttpSecurity http, SecurityContextRepository contexts,
+                                 @Value("${springdoc.api-docs.enabled:true}") boolean docs) throws Exception {
         var csrf = new CsrfTokenRequestAttributeHandler();
         // Loads the token on every request, so the first GET already gives the browser its cookie.
         csrf.setCsrfRequestAttributeName(null);
@@ -63,9 +66,12 @@ class IdentityConfig {
                         .requestMatchers(HttpMethod.GET, "/shops", "/shops/**", "/session").permitAll()
                         .requestMatchers(HttpMethod.POST, "/owners", "/session",
                                 "/shops/*/appointments", "/appointments/*/cancellation").permitAll()
-                        .requestMatchers("/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**", "/error").permitAll()
-                        // Everything else needs an owner, including any route added later.
-                        .anyRequest().authenticated())
+                        .requestMatchers("/actuator/health/**", "/error").permitAll()
+                        .requestMatchers("/v3/api-docs/**", "/swagger-ui/**").access((who, what) -> new AuthorizationDecision(docs))
+                        .requestMatchers("/my/**").hasRole("OWNER")
+                        .requestMatchers(HttpMethod.DELETE, "/session").hasRole("OWNER")
+                        // A route added later stays closed until someone decides who can use it.
+                        .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .formLogin(AbstractHttpConfigurer::disable)

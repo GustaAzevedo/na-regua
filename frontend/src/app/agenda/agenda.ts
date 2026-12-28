@@ -2,6 +2,7 @@ import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, I
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { OwnerHeader } from '../account/owner-header';
+import { t } from '../shared/language';
 import { price } from '../shared/money';
 import { problemCode, problemText } from '../shared/problem';
 import { Mark, Ruler } from '../shared/ruler';
@@ -22,9 +23,9 @@ const STEP = 28;
       @if (day(); as current) {
         <h1 aria-live="polite">{{ longDate(current.date) }}</h1>
         <div class="actions">
-          <button type="button" class="btn second" (click)="move(-1)">Dia anterior</button>
-          <button type="button" class="btn second" (click)="load(null)">Hoje</button>
-          <button type="button" class="btn second" (click)="move(1)">Próximo dia</button>
+          <button type="button" class="btn second" (click)="move(-1)">{{ t().agenda.previous }}</button>
+          <button type="button" class="btn second" (click)="load(null)">{{ t().agenda.today }}</button>
+          <button type="button" class="btn second" (click)="move(1)">{{ t().agenda.next }}</button>
         </div>
       }
       @if (problem()) { <p class="problem" role="alert">{{ problem() }}</p> }
@@ -38,17 +39,17 @@ const STEP = 28;
                 <a [href]="'tel:' + one.customerPhone">{{ phone(one.customerPhone) }}</a></p>
               @if (one.status === 'BOOKED') {
                 <div class="actions">
-                  <button type="button" class="btn" [disabled]="busy() || !started(one)" (click)="complete(one)">Concluir atendimento</button>
+                  <button type="button" class="btn" [disabled]="busy() || !started(one)" (click)="complete(one)">{{ t().agenda.complete }}</button>
                   @if (confirming()) {
-                    <button type="button" class="btn danger" [disabled]="busy()" (click)="cancel(one)">Cancelar mesmo</button>
-                    <button type="button" class="btn second" #keep (click)="ask(false)">Manter</button>
-                  } @else { <button type="button" class="btn second" #cancelButton (click)="ask(true)">Cancelar horário</button> }
+                    <button type="button" class="btn danger" [disabled]="busy()" (click)="cancel(one)">{{ t().agenda.confirm }}</button>
+                    <button type="button" class="btn second" #keep (click)="ask(false)">{{ t().agenda.keep }}</button>
+                  } @else { <button type="button" class="btn second" #cancelButton (click)="ask(true)">{{ t().agenda.cancel }}</button> }
                 </div>
-                @if (!started(one)) { <p>Dá para concluir a partir das {{ shortTime(one.startsAt) }}.</p> }
+                @if (!started(one)) { <p>{{ t().agenda.from(shortTime(one.startsAt)) }}</p> }
               }
             } @else {
-              <h2>Nenhum horário marcado</h2>
-              <p>Quando alguém agendar, aparece aqui.</p>
+              <h2>{{ t().agenda.none }}</h2>
+              <p>{{ t().agenda.noneAbout }}</p>
             }
           </aside>
           <div class="day">
@@ -57,7 +58,7 @@ const STEP = 28;
               @for (one of active(); track one.id) {
                 <li [style.top.px]="((startOf(one) - r.from) / 15) * step" [style.height.px]="((endOf(one) - startOf(one)) / 15) * step">
                   <button type="button" [attr.aria-pressed]="one.id === selected()?.id" [class.done]="one.status === 'COMPLETED'" (click)="select(one)">
-                    <span>{{ shortTime(one.startsAt) }}</span> {{ one.customerName }}, {{ one.service.toLowerCase() }}{{ one.status === 'COMPLETED' ? ', concluído' : '' }}</button>
+                    <span>{{ shortTime(one.startsAt) }}</span> {{ one.customerName }}, {{ one.service.toLowerCase() }}{{ one.status === 'COMPLETED' ? t().agenda.doneMark : '' }}</button>
                 </li>
               }
             </ul>
@@ -111,6 +112,7 @@ export class Agenda {
   protected readonly marks = computed<Mark[]>(() => this.active().map((one) => (
     { start: startOf(one), end: endOf(one), kind: one.id === this.selected()?.id ? 'chosen' : 'taken' })));
 
+  protected readonly t = t;
   protected readonly step = STEP;
   protected readonly startOf = startOf;
   protected readonly endOf = endOf;
@@ -129,10 +131,10 @@ export class Agenda {
   }
 
   protected label(one: Appointment): string {
-    if (one.status === 'COMPLETED') return 'Atendimento concluído';
+    if (one.status === 'COMPLETED') return t().agenda.done;
     const day = this.day();
-    if (day && nextUp(day, this.now())?.id !== one.id) return 'Horário marcado';
-    return this.started(one) ? 'Atendimento de agora' : 'Próximo cliente';
+    if (day && nextUp(day, this.now())?.id !== one.id) return t().agenda.booked;
+    return this.started(one) ? t().agenda.now : t().agenda.upNext;
   }
 
   protected started(one: Appointment): boolean {
@@ -190,7 +192,7 @@ export class Agenda {
       this.shop.set(await firstValueFrom(this.shops.mine()));
       await this.load(null);
     } catch (error) {
-      if (problemCode(error) === 'SHOP_NOT_FOUND') void this.router.navigateByUrl('/ajustes');
+      if (problemCode(error) === 'SHOP_NOT_FOUND') void this.router.navigateByUrl('/settings');
       else this.failed(error);
     }
   }
@@ -210,7 +212,7 @@ export class Agenda {
   }
 
   private failed(error: unknown) {
-    if ((error as { status?: number }).status === 401) void this.router.navigateByUrl('/entrar');
+    if ((error as { status?: number }).status === 401) void this.router.navigateByUrl('/sign-in');
     else this.problem.set(problemText(error));
   }
 }

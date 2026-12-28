@@ -12,12 +12,12 @@ export function openDays(today: LocalDate, hours: Period[]): LocalDate[] {
     .filter((date) => open.has(weekday(date))).slice(0, DAYS_SHOWN);
 }
 
-export function byPartOfDay(times: LocalTime[]): { name: string; times: LocalTime[] }[] {
+export function byPartOfDay(times: LocalTime[]): { name: 'morning' | 'afternoon' | 'evening'; times: LocalTime[] }[] {
   const between = (from: number, to: number) => times.filter((time) => minutes(time) >= from * 60 && minutes(time) < to * 60);
   return [
-    { name: 'Manhã', times: between(0, 12) },
-    { name: 'Tarde', times: between(12, 18) },
-    { name: 'Noite', times: between(18, 24) },
+    { name: 'morning' as const, times: between(0, 12) },
+    { name: 'afternoon' as const, times: between(12, 18) },
+    { name: 'evening' as const, times: between(18, 24) },
   ].filter((part) => part.times.length > 0);
 }
 

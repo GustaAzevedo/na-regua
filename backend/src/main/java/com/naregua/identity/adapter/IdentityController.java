@@ -3,10 +3,13 @@ package com.naregua.identity.adapter;
 import com.naregua.identity.application.OwnerAccounts;
 import com.naregua.identity.domain.Owner;
 import com.naregua.shared.DomainException;
+import com.naregua.shared.web.Bots;
+import com.naregua.shared.web.LoginAttempts;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -17,13 +20,13 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.security.Principal;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
 class IdentityController {
 
-    record Credentials(String email, String password) {
+    /** Only a bot fills in the website, which the screens hide. */
+    record Credentials(String email, String password, String website) {
         /** Keeps the password out of logs, which printed it in the 2022 version. */
         @Override
         public String toString() {
@@ -36,21 +39,33 @@ class IdentityController {
 
     private final OwnerAccounts accounts;
     private final SecurityContextRepository contexts;
+    private final LoginAttempts attempts;
 
-    IdentityController(OwnerAccounts accounts, SecurityContextRepository contexts) {
+    IdentityController(OwnerAccounts accounts, SecurityContextRepository contexts, LoginAttempts attempts) {
         this.accounts = accounts;
         this.contexts = contexts;
+        this.attempts = attempts;
     }
 
     @PostMapping("/owners")
     @ResponseStatus(HttpStatus.CREATED)
     SignedIn register(@RequestBody Credentials body, HttpServletRequest request, HttpServletResponse response) {
+        Bots.refuse(body.website(), request);
         return signIn(accounts.register(body.email(), body.password()), request, response);
     }
 
     @PostMapping("/session")
     SignedIn login(@RequestBody Credentials body, HttpServletRequest request, HttpServletResponse response) {
-        return signIn(accounts.authenticate(body.email(), body.password()), request, response);
+        attempts.check(body.email(), request);
+        Owner owner;
+        try {
+            owner = accounts.authenticate(body.email(), body.password());
+        } catch (DomainException ex) {
+            attempts.failed(body.email(), request);
+            throw ex;
+        }
+        attempts.succeeded(body.email(), request);
+        return signIn(owner, request, response);
     }
 
     @GetMapping("/session")
@@ -78,7 +93,8 @@ class IdentityController {
             request.changeSessionId();
         }
         var context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(owner.id().toString(), null, List.of()));
+        context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(owner.id().toString(), null,
+                AuthorityUtils.createAuthorityList("ROLE_OWNER")));
         SecurityContextHolder.setContext(context);
         contexts.saveContext(context, request, response);
         return new SignedIn(owner.id(), owner.email());

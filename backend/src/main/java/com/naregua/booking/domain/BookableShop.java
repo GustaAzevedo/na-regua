@@ -32,7 +32,7 @@ public record BookableShop(UUID id, String name, ZoneId zone, List<Service> serv
 
     /** Free starting times on a day, considering opening hours, what is already booked and the current time. */
     public List<LocalTime> freeTimes(LocalDate date, Service service, List<TimeSlot> taken, Instant now) {
-        if (outsideCalendar(date, now)) {
+        if (!inCalendar(date, now)) {
             return List.of();
         }
         List<LocalTime> free = new ArrayList<>();
@@ -56,7 +56,7 @@ public record BookableShop(UUID id, String name, ZoneId zone, List<Service> serv
         if (!start.isAfter(now)) {
             throw DomainException.conflict("TIME_IN_THE_PAST", "this time has already passed");
         }
-        if (outsideCalendar(when.toLocalDate(), now)) {
+        if (!inCalendar(when.toLocalDate(), now)) {
             throw DomainException.conflict("TOO_FAR_AHEAD", "bookings open " + MAX_DAYS_AHEAD + " days ahead");
         }
         TimeSlot slot = TimeSlot.startingAt(start, service.duration());
@@ -73,9 +73,10 @@ public record BookableShop(UUID id, String name, ZoneId zone, List<Service> serv
         return new TimeSlot(date.atStartOfDay(zone).toInstant(), date.plusDays(1).atStartOfDay(zone).toInstant());
     }
 
-    private boolean outsideCalendar(LocalDate date, Instant now) {
+    /** Bookings go from today to the last open day. */
+    public boolean inCalendar(LocalDate date, Instant now) {
         LocalDate today = now.atZone(zone).toLocalDate();
-        return date.isBefore(today) || date.isAfter(today.plusDays(MAX_DAYS_AHEAD));
+        return !date.isBefore(today) && !date.isAfter(today.plusDays(MAX_DAYS_AHEAD));
     }
 
     private List<TimeSlot> openSlots(LocalDate date) {

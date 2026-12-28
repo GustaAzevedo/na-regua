@@ -1,6 +1,7 @@
 import { byPartOfDay, openDays, rulerFor } from './calendar';
 import { addDays, duration, longDate, nowIn, weekday } from '../shared/time';
 import { parsePrice, price } from '../shared/money';
+import { firstLanguage, language } from '../shared/language';
 
 const hours = [
   { day: 'MONDAY' as const, opens: '09:00:00', closes: '12:00:00' },
@@ -32,8 +33,8 @@ describe('calendar', () => {
 
   it('groups times and drops empty parts of the day', () => {
     expect(byPartOfDay(['09:00', '12:00', '17:45'])).toEqual([
-      { name: 'Manhã', times: ['09:00'] },
-      { name: 'Tarde', times: ['12:00', '17:45'] },
+      { name: 'morning', times: ['09:00'] },
+      { name: 'afternoon', times: ['12:00', '17:45'] },
     ]);
   });
 });
@@ -47,14 +48,28 @@ describe('time and money', () => {
   });
 
   it('writes dates and durations the way people say them', () => {
+    language.set('en');
+    expect(longDate('2027-01-06')).toBe('Wednesday, January 6');
+    language.set('pt');
     expect(longDate('2027-01-06')).toBe('Quarta, 6 de janeiro');
     expect(longDate('2027-01-09')).toBe('Sábado, 9 de janeiro');
     expect([30, 60, 75].map(duration)).toEqual(['30 min', '1 h', '1 h 15']);
   });
 
-  it('reads Brazilian prices and refuses the rest', () => {
-    expect(['50', '50,5', 'R$ 1.250,00'].map(parsePrice)).toEqual([5000, 5050, 125000]);
-    expect(['', '50.00', '-5', 'abc', '1,234'].map(parsePrice)).toEqual([null, null, null, null, null]);
+  it('reads prices written in either language and refuses the rest', () => {
+    expect(['50', '50,5', '50.50', 'R$ 1.250,00', '1,250.00', '1.250'].map(parsePrice)).toEqual([5000, 5050, 5050, 125000, 125000, 125000]);
+    expect(['', '-5', 'abc', '1.25.00', '50,555,5', '1,2,3'].map(parsePrice)).toEqual([null, null, null, null, null, null]);
+    language.set('pt');
     expect([5000, 5050].map(price)).toEqual(['R$ 50', 'R$ 50,50']);
+    language.set('en');
+    expect(price(5050)).toBe('R$ 50.50');
+  });
+});
+
+describe('language', () => {
+  it('follows the last choice, then the browser, then English', () => {
+    expect(firstLanguage('en', 'pt-BR')).toBe('en');
+    expect(firstLanguage(null, 'pt-BR')).toBe('pt');
+    expect(firstLanguage('xx', 'de-DE')).toBe('en');
   });
 });

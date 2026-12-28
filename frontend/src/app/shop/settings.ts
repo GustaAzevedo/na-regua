@@ -2,9 +2,10 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, Observable } from 'rxjs';
 import { OwnerHeader } from '../account/owner-header';
+import { t } from '../shared/language';
 import { parsePrice, price } from '../shared/money';
 import { problemCode, problemText } from '../shared/problem';
-import { duration, Weekday } from '../shared/time';
+import { duration } from '../shared/time';
 import { DayForm, Profile, Shop, quarterHours, suggestSlug, toDayForms, toPeriods } from './shop';
 import { Shops } from './shops';
 
@@ -16,20 +17,20 @@ type Section = 'profile' | 'services' | 'hours';
   template: `
     <nr-owner-header [shop]="shop()?.profile?.name" />
     <main class="wide">
-      <h1>{{ shop() ? 'Serviços e horários' : 'Sua barbearia' }}</h1>
+      <h1>{{ shop() ? t().settings.title : t().settings.newTitle }}</h1>
       @if (loadProblem()) { <p class="problem" role="alert">{{ loadProblem() }}</p> }
       @if (ready()) {
         <section aria-labelledby="profile-title">
-          <h2 id="profile-title">Barbearia</h2>
+          <h2 id="profile-title">{{ t().settings.shop }}</h2>
           @if (shop(); as current) {
-            <p>Seus clientes agendam em <a [href]="link(current)">{{ link(current) }}</a></p>
+            <p>{{ t().settings.link }} <a [href]="link(current)">{{ link(current) }}</a></p>
           }
           <form class="pairs" (ngSubmit)="saveProfile()">
-            <label>Nome <input name="name" [(ngModel)]="profile.name" (ngModelChange)="nameChanged()" required maxlength="80"></label>
-            <label>Endereço na internet <input name="slug" [(ngModel)]="profile.slug" (ngModelChange)="slugTouched = true" required maxlength="40" autocapitalize="off" spellcheck="false"></label>
-            <label>Celular <input name="phone" type="tel" [(ngModel)]="profile.phone" required></label>
-            <label>Cidade <input name="city" [(ngModel)]="profile.city" required maxlength="80"></label>
-            <div class="end"><button class="btn" [disabled]="busy()">{{ shop() ? 'Salvar barbearia' : 'Criar barbearia' }}</button>
+            <label>{{ t().settings.name }} <input name="name" [(ngModel)]="profile.name" (ngModelChange)="nameChanged()" required maxlength="80"></label>
+            <label>{{ t().settings.address }} <input name="slug" [(ngModel)]="profile.slug" (ngModelChange)="slugTouched = true" required maxlength="40" autocapitalize="off" spellcheck="false"></label>
+            <label>{{ t().settings.phone }} <input name="phone" type="tel" [(ngModel)]="profile.phone" required></label>
+            <label>{{ t().settings.city }} <input name="city" [(ngModel)]="profile.city" required maxlength="80"></label>
+            <div class="end"><button class="btn" [disabled]="busy()">{{ shop() ? t().settings.saveShop : t().settings.createShop }}</button>
               <p role="status">{{ said('profile') }}</p></div>
           </form>
           @if (problem('profile'); as text) { <p class="problem" role="alert">{{ text }}</p> }
@@ -37,43 +38,43 @@ type Section = 'profile' | 'services' | 'hours';
 
         @if (shop(); as current) {
           <section aria-labelledby="services-title">
-            <h2 id="services-title">Serviços</h2>
+            <h2 id="services-title">{{ t().settings.services }}</h2>
             <ul>
               @for (service of current.services; track service.id) {
                 <li class="row"><strong>{{ service.name }}</strong><span>{{ duration(service.durationMinutes) }}</span><span>{{ price(service.priceCents) }}</span>
-                  <button type="button" class="link" [disabled]="busy()" [attr.aria-label]="'Remover ' + service.name" (click)="remove(service.id)">Remover</button></li>
-              } @empty { <li>Adicione o primeiro serviço para começar a receber agendamentos.</li> }
+                  <button type="button" class="link" [disabled]="busy()" [attr.aria-label]="t().settings.removeOne(service.name)" (click)="remove(service.id)">{{ t().settings.remove }}</button></li>
+              } @empty { <li>{{ t().settings.noServices }}</li> }
             </ul>
             <form (ngSubmit)="addService()">
-              <label>Serviço <input name="service" [(ngModel)]="service.name" required maxlength="80"></label>
-              <label>Duração <select name="duration" [(ngModel)]="service.minutes">
+              <label>{{ t().settings.service }} <input name="service" [(ngModel)]="service.name" required maxlength="80"></label>
+              <label>{{ t().settings.duration }} <select name="duration" [(ngModel)]="service.minutes">
                 @for (option of durations; track option) { <option [ngValue]="option">{{ duration(option) }}</option> }
               </select></label>
-              <label>Preço em reais <input name="price" inputmode="decimal" [(ngModel)]="service.price" required placeholder="50,00"></label>
-              <div class="end"><button class="btn" [disabled]="busy()">Adicionar serviço</button><p role="status">{{ said('services') }}</p></div>
+              <label>{{ t().settings.price }} <input name="price" inputmode="decimal" [(ngModel)]="service.price" required [placeholder]="t().settings.priceExample"></label>
+              <div class="end"><button class="btn" [disabled]="busy()">{{ t().settings.add }}</button><p role="status">{{ said('services') }}</p></div>
             </form>
             @if (problem('services'); as text) { <p class="problem" role="alert">{{ text }}</p> }
           </section>
 
           <section aria-labelledby="hours-title">
-            <h2 id="hours-title">Horário de funcionamento</h2>
+            <h2 id="hours-title">{{ t().settings.hours }}</h2>
             <form class="hours" (ngSubmit)="saveHours()">
               @for (day of days; track day.day) {
                 <fieldset>
-                  <legend class="sr">{{ names[day.day] }}</legend>
-                  <label class="check"><input type="checkbox" [name]="day.day + 'open'" [(ngModel)]="day.open"> {{ names[day.day] }}</label>
+                  <legend class="sr">{{ t().weekdays[day.day] }}</legend>
+                  <label class="check"><input type="checkbox" [name]="day.day + 'open'" [(ngModel)]="day.open"> {{ t().weekdays[day.day] }}</label>
                   @if (day.open) {
-                    <span class="times"><select [name]="day.day + 'opens'" [(ngModel)]="day.opens" aria-label="Abre">@for (time of times(day.opens); track time) { <option>{{ time }}</option> }</select> às
-                      <select [name]="day.day + 'closes'" [(ngModel)]="day.closes" aria-label="Fecha">@for (time of times(day.closes); track time) { <option>{{ time }}</option> }</select></span>
-                    <label class="check"><input type="checkbox" [name]="day.day + 'break'" [(ngModel)]="day.hasBreak"> Intervalo</label>
+                    <span class="times"><select [name]="day.day + 'opens'" [(ngModel)]="day.opens" [attr.aria-label]="t().settings.opens">@for (time of times(day.opens); track time) { <option>{{ time }}</option> }</select> {{ t().settings.to }}
+                      <select [name]="day.day + 'closes'" [(ngModel)]="day.closes" [attr.aria-label]="t().settings.closes">@for (time of times(day.closes); track time) { <option>{{ time }}</option> }</select></span>
+                    <label class="check"><input type="checkbox" [name]="day.day + 'break'" [(ngModel)]="day.hasBreak"> {{ t().settings.break }}</label>
                     @if (day.hasBreak) {
-                      <span class="times"><select [name]="day.day + 'bs'" [(ngModel)]="day.breakStart" aria-label="Início do intervalo">@for (time of times(day.breakStart); track time) { <option>{{ time }}</option> }</select> às
-                        <select [name]="day.day + 'be'" [(ngModel)]="day.breakEnd" aria-label="Fim do intervalo">@for (time of times(day.breakEnd); track time) { <option>{{ time }}</option> }</select></span>
+                      <span class="times"><select [name]="day.day + 'bs'" [(ngModel)]="day.breakStart" [attr.aria-label]="t().settings.breakStart">@for (time of times(day.breakStart); track time) { <option>{{ time }}</option> }</select> {{ t().settings.to }}
+                        <select [name]="day.day + 'be'" [(ngModel)]="day.breakEnd" [attr.aria-label]="t().settings.breakEnd">@for (time of times(day.breakEnd); track time) { <option>{{ time }}</option> }</select></span>
                     }
-                  } @else { <span>Fechado</span> }
+                  } @else { <span>{{ t().settings.closed }}</span> }
                 </fieldset>
               }
-              <div class="end"><button class="btn" [disabled]="busy()">Salvar horários</button><p role="status">{{ said('hours') }}</p></div>
+              <div class="end"><button class="btn" [disabled]="busy()">{{ t().settings.saveHours }}</button><p role="status">{{ said('hours') }}</p></div>
             </form>
             @if (problem('hours'); as text) { <p class="problem" role="alert">{{ text }}</p> }
           </section>
@@ -89,9 +90,9 @@ type Section = 'profile' | 'services' | 'hours';
     .row { display: grid; grid-template-columns: 1fr 80px 90px auto; align-items: center; gap: 12px; padding: 2px 16px; background: var(--naregua-ruler); border-radius: 8px }
     .hours { grid-template-columns: 1fr; gap: 6px }
     fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; min-height: 60px; margin: 0; padding: 6px 16px; border: 0; background: var(--naregua-ruler); border-radius: 8px }
-    fieldset > .check:first-of-type { width: 110px }
+    fieldset > .check:first-of-type { width: 124px }
     .check { display: flex; align-items: center; gap: 10px; min-height: 48px }
-    .check input { width: 22px; height: 22px; min-height: 0; accent-color: var(--naregua-ink) }
+    .check input { flex: none; width: 22px; height: 22px; min-height: 0; accent-color: var(--naregua-ink) }
     .times { display: inline-flex; align-items: center; gap: 8px }
     .times select { width: 96px; min-height: 48px; padding: 0 10px; border-color: var(--field-border) }
     .hours .end { margin-top: 14px }
@@ -104,15 +105,13 @@ export class Settings {
   protected readonly ready = signal(false);
   protected readonly busy = signal(false);
   protected readonly loadProblem = signal('');
-  private readonly message = signal<{ section: Section; text: string; failed: boolean } | null>(null);
+  private readonly message = signal<{ section: Section; text: () => string; failed: boolean } | null>(null);
+  protected readonly t = t;
   protected readonly durations = Array.from({ length: 16 }, (_, i) => (i + 1) * 15);
   protected readonly duration = duration;
   /** A list instead of a time field, which shows AM and PM when the browser is in English. */
   protected readonly times = quarterHours;
   protected readonly price = price;
-  protected readonly names: Record<Weekday, string> = {
-    MONDAY: 'Segunda', TUESDAY: 'Terça', WEDNESDAY: 'Quarta', THURSDAY: 'Quinta', FRIDAY: 'Sexta', SATURDAY: 'Sábado', SUNDAY: 'Domingo',
-  };
 
   protected profile: Profile = { slug: '', name: '', phone: '', city: '', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
   protected service = { name: '', minutes: 45, price: '' };
@@ -125,12 +124,12 @@ export class Settings {
 
   protected said(section: Section): string {
     const message = this.message();
-    return message?.section === section && !message.failed ? message.text : '';
+    return message?.section === section && !message.failed ? message.text() : '';
   }
 
   protected problem(section: Section): string {
     const message = this.message();
-    return message?.section === section && message.failed ? message.text : '';
+    return message?.section === section && message.failed ? message.text() : '';
   }
 
   protected link(shop: Shop): string {
@@ -142,27 +141,27 @@ export class Settings {
   }
 
   protected saveProfile() {
-    return this.run('profile', 'Barbearia salva', () => this.shops.saveProfile(this.profile));
+    return this.run('profile', () => t().settings.savedShop, () => this.shops.saveProfile(this.profile));
   }
 
   protected async addService() {
     const priceCents = parsePrice(this.service.price);
     if (priceCents === null) {
-      this.message.set({ section: 'services', text: 'Digite o preço assim: 50 ou 50,00.', failed: true });
+      this.message.set({ section: 'services', text: () => t().settings.badPrice, failed: true });
       return;
     }
     const { name, minutes: durationMinutes } = this.service;
-    if (await this.run('services', 'Serviço adicionado', () => this.shops.addService({ name, durationMinutes, priceCents }))) {
+    if (await this.run('services', () => t().settings.added, () => this.shops.addService({ name, durationMinutes, priceCents }))) {
       this.service = { name: '', minutes: 45, price: '' };
     }
   }
 
   protected remove(id: string) {
-    return this.run('services', 'Serviço removido. Os horários já marcados continuam.', () => this.shops.removeService(id));
+    return this.run('services', () => t().settings.removed, () => this.shops.removeService(id));
   }
 
   protected saveHours() {
-    return this.run('hours', 'Horários salvos', () => this.shops.saveHours(toPeriods(this.days)));
+    return this.run('hours', () => t().settings.savedHours, () => this.shops.saveHours(toPeriods(this.days)));
   }
 
   private async load() {
@@ -178,7 +177,7 @@ export class Settings {
     }
   }
 
-  private async run(section: Section, done: string, action: () => Observable<Shop>): Promise<boolean> {
+  private async run(section: Section, done: () => string, action: () => Observable<Shop>): Promise<boolean> {
     if (this.busy()) return false;
     this.busy.set(true);
     this.message.set(null);
@@ -187,7 +186,7 @@ export class Settings {
       this.message.set({ section, text: done, failed: false });
       return true;
     } catch (error) {
-      this.message.set({ section, text: problemText(error), failed: true });
+      this.message.set({ section, text: () => problemText(error), failed: true });
       return false;
     } finally {
       this.busy.set(false);

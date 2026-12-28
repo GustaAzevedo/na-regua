@@ -1,3 +1,5 @@
+import { language, locale } from './language';
+
 /** Dates and times travel as text in the shop's own time zone, so the phone's zone never changes them. */
 export type LocalDate = string; // 2027-01-04
 export type LocalTime = string; // 09:15
@@ -35,11 +37,12 @@ export function shortTime(value: string): LocalTime {
 }
 
 function format(date: LocalDate, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat('pt-BR', { ...options, timeZone: 'UTC' }).format(utc(date));
+  return new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' }).format(utc(date));
 }
 
-/** "Quarta, 6 de janeiro" */
+/** "Wednesday, January 6" or "Quarta, 6 de janeiro" */
 export function longDate(date: LocalDate): string {
+  if (language() === 'en') return format(date, { weekday: 'long', day: 'numeric', month: 'long' });
   const day = format(date, { weekday: 'long' }).replace('-feira', '');
   return `${day[0]!.toUpperCase()}${day.slice(1)}, ${format(date, { day: 'numeric', month: 'long' })}`;
 }

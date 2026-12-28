@@ -42,7 +42,7 @@ public class OwnerAccounts {
 
     /** Same answer and similar time for an unknown email and a wrong password, so it doesn't reveal who has an account. */
     public Owner authenticate(String email, String password) {
-        Optional<Owner> owner = email == null ? Optional.empty() : owners.findByEmail(email.strip().toLowerCase(java.util.Locale.ROOT));
+        Optional<Owner> owner = email == null || email.indexOf(0) >= 0 ? Optional.empty() : owners.findByEmail(email.strip().toLowerCase(java.util.Locale.ROOT));
         String hash = owner.map(Owner::passwordHash).orElse(unknownOwnerHash);
         boolean matches = password != null && !tooLong(password) && passwords.matches(password, hash);
         return owner.filter(found -> matches)

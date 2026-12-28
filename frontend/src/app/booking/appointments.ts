@@ -21,9 +21,9 @@ export class Appointments {
       .pipe(map((times) => times.map(shortTime)));
   }
 
-  book(slug: string, serviceId: string, date: LocalDate, time: LocalTime, customerName: string, customerPhone: string) {
+  book(slug: string, serviceId: string, date: LocalDate, time: LocalTime, customerName: string, customerPhone: string, website: string) {
     return this.http.post<Confirmation>(`/api/shops/${encodeURIComponent(slug)}/appointments`,
-      { serviceId, startsAt: `${date}T${time}:00`, customerName, customerPhone });
+      { serviceId, startsAt: `${date}T${time}:00`, customerName, customerPhone, website });
   }
 
   cancel(id: string, code: string) {

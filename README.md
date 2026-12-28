@@ -2,13 +2,26 @@
 
 Booking for barbershops. Customers pick a free time without creating an account, and the owner runs the day from one agenda.
 
+*[Leia em português](README.pt-BR.md)*
+
 | Customer: book a time | Owner: run the day |
 |---|---|
-| <img src="docs/images/booking.gif" width="270" alt="Recording of a booking on a phone. A haircut is booked for 9:45, and the times that would overlap it disappear for the next customer"> | <img src="docs/images/agenda.jpg" width="560" alt="Owner agenda with sample customers along a vertical ruler and the next customer highlighted"> |
+| <img src="docs/images/booking.gif" width="270" alt="Recording of a booking on a phone. A haircut is booked, and the times that would overlap it disappear for the next customer"> | <img src="docs/images/agenda.jpg" width="560" alt="Owner agenda with sample customers along a vertical ruler and the next customer highlighted"> |
 
-In the recording, Ana books a 45-minute haircut at 9:45. For the next customer, every time that would overlap it is gone. The screens are in Portuguese.
+The screens are in English and Portuguese. All customers shown are fictional.
 
-It started in 2022 as a college project, with an Angular front end and a Laravel API. This version is a rewrite of the same problem, with none of the original code.
+## The problem
+
+A small barbershop usually books by message. The customer waits for an answer, and the owner stops cutting hair to give one. One mistake puts two people in the same chair at the same time.
+
+| What the shop needs | What the system does |
+|---|---|
+| Never two customers at the same time | The database itself refuses any overlap, even between requests that arrive together |
+| Customers who don't want another account | Name and phone are enough. A private link cancels the booking |
+| Knowing who is next with a glance | The agenda opens on the next customer, on a ruler with a mark every 15 minutes |
+| Services with different durations | Only the times that fit the chosen service appear |
+
+It started in 2022 as a college project, with an Angular front end and a Laravel API. This version is a rewrite of the same problem, with none of the original code. The needs above come from reviewing that project. Interviews with shop owners come before any commercial use.
 
 ## Run it
 
@@ -21,25 +34,33 @@ The first start downloads everything and takes a few minutes. After that, your b
 | Open | To see |
 |---|---|
 | <http://localhost:8090> | The sample shop, as a customer |
-| <http://localhost:8090/entrar> | The owner's agenda. Sign in as `demo@naregua.local` with the `NAREGUA_DEMO_PASSWORD` value from the `.env` file |
+| <http://localhost:8090/sign-in> | The owner's agenda. Sign in as `demo@naregua.local` with the `NAREGUA_DEMO_PASSWORD` value from the `.env` file |
 | <http://localhost:8090/api/swagger-ui/index.html> | The interactive API documentation |
 
-**Try this:** choose *Corte* (haircut), pick a time and book it with any name and `(48) 90000-0000`. Then open the shop again: that time is gone. Sign in as the owner to find it in the agenda.
+**Try this:** choose *Haircut*, pick a time and book it with any name and `(48) 90000-0000`. Then open the shop again: that time is gone. Sign in as the owner to find it in the agenda.
 
 To stop, use `stop.bat` or `sh stop.sh`. Your data stays.
 
-### If something goes wrong
-
-The start script prints its messages in Portuguese.
+<details>
+<summary>If something goes wrong</summary>
 
 | What you see | What to do |
 |---|---|
-| `Falta o Docker Desktop` (Docker is missing) | Install Docker Desktop, open it and start again |
-| `O Docker Desktop esta fechado` (Docker is closed) | Open Docker Desktop, wait until it says it is running and start again |
+| Docker is missing | Install Docker Desktop, open it and start again |
+| Docker is closed or still starting | Open Docker Desktop, wait until it says it is running and start again |
 | `port is already allocated` | In `.env`, change `NAREGUA_PORT=8090` to a free number, such as `8095`, and start again |
 | Windows warns that the file came from the internet | `start.bat` and `scripts/start.ps1` are short text files. Open them in Notepad to see what they do |
 
-## Three contexts, clear borders
+</details>
+
+## How it is built
+
+```text
+browser ── app (nginx + Angular) ── api (Spring Boot) ── db (PostgreSQL)
+           the only open door        internal            internal, no internet
+```
+
+One application with three separate contexts:
 
 | Context | Owns | Doesn't know about |
 |---|---|---|
@@ -47,33 +68,38 @@ The start script prints its messages in Portuguese.
 | `shop` | Profile, opening hours, services and prices | Accounts and appointments |
 | `booking` | Free times and appointments | How a shop is stored or edited |
 
-Each context has `domain` (plain Java), `application` (use cases) and `adapter` (HTTP and database). Booking needs to read shops, so it declares what it needs in `ShopCatalog`, and a single class translates the shop model into its own. Each context also has its own database schema, with no foreign key between them.
+Each context has `domain` (plain Java), `application` (use cases) and `adapter` (HTTP and database), plus its own database schema. Booking declares what it needs from a shop in `ShopCatalog`, and a single class translates. [`ArchitectureTest`](backend/src/test/java/com/naregua/ArchitectureTest.java) fails the build when code crosses a border.
 
-[`ArchitectureTest`](backend/src/test/java/com/naregua/ArchitectureTest.java) fails the build when code crosses a border.
+### Decisions and what they cost
 
-The front end follows the same split: `account`, `shop`, `booking` and `agenda`.
+| Decision | Why | Cost |
+|---|---|---|
+| An exclusion constraint in PostgreSQL decides who gets a time | Checking before saving fails when two requests arrive together | Booking depends on PostgreSQL |
+| One application, not microservices | One click to run, one thing to operate | Everything starts and stops together |
+| Session in an HttpOnly cookie, no token in the browser storage | A malicious script can't read the session | Needs CSRF protection. Restarting the API ends the sessions |
+| SQL written by hand, no JPA | The central rule lives in SQL, and domain objects are immutable | More SQL to write |
+| Service name and price copied into the appointment | History doesn't change when the price does | Repeated data, on purpose |
 
-```text
-browser ── app (nginx + Angular) ── api (Spring Boot) ── db (PostgreSQL)
-           the only open door        internal            internal, no internet
-```
+## Security
 
-## Problems the rewrite solves
+Every line has a test or a check behind it.
 
-| In 2022 | Now |
-|---|---|
-| Nothing stopped two customers from booking the same time | PostgreSQL rejects any overlap, even when requests arrive together |
-| Anyone could list all users and appointments | Private by default. Only shop pages and booking are public |
-| The API token was written in the front end | Session in an HttpOnly cookie, with CSRF protection |
-| The new account's password was its email | At least 10 characters, stored with bcrypt |
-| The weekday was right only in time zones behind UTC | Every date is calculated in the shop's time zone, and tested in four |
+| Attack | Defense | Proof |
+|---|---|---|
+| SQL injection | Every value goes as a parameter | [`SecurityTest`](backend/src/test/java/com/naregua/SecurityTest.java), with 8 payloads on search, login and sign-up |
+| A forgotten route left open | Everything is denied unless listed. Owner routes ask for the `OWNER` role | The test reads the routes from the running application and tries each one without a login |
+| Reading another shop's agenda | The shop comes from the session, never from the request | [`ApiTest`](backend/src/test/java/com/naregua/ApiTest.java) |
+| Password guessing | 5 failures per visitor and account, 50 per account, then a 15-minute wait | `SecurityTest` |
+| Floods and scanners | Limits in nginx and by route in the API. Insisting blocks the address for 15 minutes | `SecurityTest` |
+| Pretending to be another address | nginx discards the address that the visitor sends | Tried by hand against the running system |
+| Form bots | A hidden field that people never see | `SecurityTest` and `book.spec.ts` |
+| Filling the calendar with fake bookings | Up to 3 upcoming bookings per phone in each shop | `ApiTest` |
+| Damage after breaking into the API | Its database user owns only its own data. The container has no root, no Linux capabilities and a read-only disk | Tried by hand: reading files, running programs and creating users are refused |
+| Vulnerable libraries and leaked secrets | OSV-Scanner and Gitleaks on every change, and weekly updates from Dependabot | [`ci.yml`](.github/workflows/ci.yml) |
 
-## Rules
+Customer names and phones are erased 180 days after the appointment. The shop keeps the history without the person.
 
-- Appointments start every 15 minutes, up to 60 days ahead, and must fit inside one opening period.
-- Each shop serves one customer at a time.
-- An appointment keeps the service name and price of the booking moment.
-- Customers cancel before the start, with the code they received. The owner can cancel at any time and complete after the start.
+**On the internet**, follow the [production checklist](docs/production.md). The counters live in memory, which suits one instance.
 
 ## Tests
 
@@ -82,20 +108,17 @@ cd backend && mvn verify
 cd frontend && npm ci && npm test -- --watch=false
 ```
 
-Requires JDK 17, Maven 3.9+, Node 22 and Docker. Domain rules run without a container. The API tests use real HTTP, cookies and PostgreSQL, including 12 customers racing for the same time.
+Requires JDK 17, Maven 3.9+, Node 22 and Docker. There are 67 tests in the backend and 20 in the screens. The API tests use real HTTP, cookies and PostgreSQL, including 12 customers racing for the same time. The acceptance criteria and the test behind each one are in the [spec](docs/specs/agendamento/requirements.md), in Portuguese.
 
 To develop, start only the database with `docker compose -f docker-compose.dev.yml up -d`, run the backend from your IDE and the screens with `npm start`.
 
-## Security of the local setup
+## Limits of this version
 
-- Published only on `127.0.0.1`. The API and the database have no open port.
-- The start script creates random passwords in `.env`, which Git ignores.
-- The API runs without root, with a read-only file system and no Linux capabilities.
-- Before putting it on the internet: use HTTPS, set `NAREGUA_SECURE_COOKIE=true`, and turn off the API documentation. The limit on login and booking attempts counts by address, so behind another proxy it needs the real visitor address.
+One barber per shop. No payments, reminders, holidays or password recovery.
 
 ## Stack
 
-Angular 21, TypeScript, Java 17, Spring Boot 3.5, Spring Security, PostgreSQL 16, Flyway, JUnit, Testcontainers, ArchUnit, Docker
+Angular 21, TypeScript, Java 17, Spring Boot 4.2, Spring Security, PostgreSQL 16, Flyway, JUnit, Testcontainers, ArchUnit, Vitest, Docker, GitHub Actions
 
 ## License
 

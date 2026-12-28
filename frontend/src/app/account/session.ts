@@ -15,8 +15,8 @@ export class Session {
     return this.http.post('/api/session', { email, password });
   }
 
-  register(email: string, password: string) {
-    return this.http.post('/api/owners', { email, password });
+  register(email: string, password: string, website: string) {
+    return this.http.post('/api/owners', { email, password, website });
   }
 
   signOut() {
@@ -25,6 +25,6 @@ export class Session {
 }
 
 export const ownerOnly: CanActivateFn = () => {
-  const signIn = inject(Router).createUrlTree(['/entrar']);
+  const signIn = inject(Router).createUrlTree(['/sign-in']);
   return inject(Session).isOpen().pipe(catchError(() => of(signIn)));
 };

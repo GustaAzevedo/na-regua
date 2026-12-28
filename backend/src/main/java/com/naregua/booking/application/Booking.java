@@ -19,6 +19,8 @@ import java.util.UUID;
 /** What a customer does: see free times, book and cancel. No account needed. */
 public class Booking {
 
+    static final int MAX_UPCOMING = 3;
+
     /** The code is shown once. Only its hash is stored. */
     public record Confirmation(Appointment appointment, String shopName, ZoneId zone, String cancelCode) {
     }
@@ -35,11 +37,15 @@ public class Booking {
 
     public List<LocalTime> freeTimes(String shopSlug, UUID serviceId, LocalDate date) {
         BookableShop shop = shops.bySlug(shopSlug);
+        BookableShop.Service service = shop.service(serviceId);
+        if (!shop.inCalendar(date, clock.instant())) {
+            return List.of();
+        }
         List<TimeSlot> taken = appointments.findByShop(shop.id(), shop.day(date)).stream()
                 .filter(appointment -> appointment.status() != Appointment.Status.CANCELED)
                 .map(Appointment::slot)
                 .toList();
-        return shop.freeTimes(date, shop.service(serviceId), taken, clock.instant());
+        return shop.freeTimes(date, service, taken, clock.instant());
     }
 
     @Transactional
@@ -49,6 +55,10 @@ public class Booking {
         TimeSlot slot = shop.slotFor(when, service, clock.instant());
         CancelCode code = CancelCode.generate();
         Appointment appointment = Appointment.book(shop, service, customer, slot, code.hash());
+        // Without this, a few requests could fill the whole calendar with fake customers.
+        if (appointments.countUpcoming(shop.id(), customer.phone(), clock.instant()) >= MAX_UPCOMING) {
+            throw DomainException.conflict("BOOKING_LIMIT", "a phone holds up to " + MAX_UPCOMING + " upcoming appointments");
+        }
         appointments.add(appointment);
         return new Confirmation(appointment, shop.name(), shop.zone(), code.value());
     }

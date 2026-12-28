@@ -14,6 +14,10 @@ public final class Text {
         if (text.length() > maxLength) {
             throw DomainException.invalid("FIELD_TOO_LONG", field + " accepts up to " + maxLength + " characters");
         }
+        // PostgreSQL refuses the null character, and the others only serve to disguise text.
+        if (text.chars().anyMatch(Character::isISOControl)) {
+            throw DomainException.invalid("INVALID_TEXT", field + " has a character that can't be used");
+        }
         return text;
     }
 
