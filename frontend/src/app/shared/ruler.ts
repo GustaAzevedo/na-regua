@@ -7,62 +7,35 @@ export interface Mark {
   kind: 'taken' | 'chosen';
 }
 
-/** A stretch of the day drawn as a ruler, with one tick every 15 minutes. It only illustrates: the text next to it says the same. */
+/** A stretch of the day drawn as a ruler. It only illustrates: the text next to it says the same. */
 @Component({
   selector: 'nr-ruler',
+  host: { 'aria-hidden': 'true' },
   template: `
-    <svg [attr.viewBox]="view()" [attr.width]="vertical() ? 96 : null" [attr.height]="vertical() ? length() : null"
-         [attr.preserveAspectRatio]="'xMinYMin'" aria-hidden="true">
-      @for (mark of marks(); track $index) {
-        @if (clip(mark); as part) {
-          <rect [class]="mark.kind"
-                [attr.x]="vertical() ? 76 : part.at" [attr.y]="vertical() ? part.at : 60"
-                [attr.width]="vertical() ? 20 : part.size" [attr.height]="vertical() ? part.size : 36" />
-        }
-      }
-      @for (tick of ticks(); track tick.at) {
-        <rect class="tick" [attr.x]="vertical() ? 0 : tick.at" [attr.y]="vertical() ? tick.at : 0"
-              [attr.width]="vertical() ? tick.size : 1.5" [attr.height]="vertical() ? 1.5 : tick.size" />
-        @if (tick.hour !== null) {
-          <text [attr.x]="vertical() ? 36 : tick.at + 5" [attr.y]="vertical() ? tick.at + 18 : 48">{{ tick.hour }}</text>
-        }
-      }
-    </svg>`,
+    @for (mark of marks(); track mark.kind + $index) { <i [class]="mark.kind" [style.left.%]="at(mark.start)" [style.width.%]="at(mark.end) - at(mark.start)"></i> }
+    @for (tick of ticks(); track tick) { <b [class.half]="tick % 60 === 30" [class.quarter]="tick % 30 === 15" [style.left.%]="at(tick)"></b> }
+    @for (hour of hours(); track hour) { <span class="num" [style.left.%]="at(hour)">{{ hour / 60 }}</span> }`,
   styles: `
-    :host { display: block; background: var(--naregua-ruler); border-radius: 4px; overflow: hidden }
-    svg { display: block; max-width: 100% }
-    .tick, text { fill: var(--naregua-ink) }
-    text { font: 400 16px "Host Grotesk", system-ui, sans-serif }
-    .taken { fill: var(--naregua-taken) }
-    .chosen { fill: var(--naregua-chosen); transition: x .2s ease-out, y .2s ease-out }`,
+    :host { position: relative; display: block; height: 72px; overflow: hidden; border-radius: var(--radius-sm); background: var(--sunken) }
+    b { position: absolute; top: 0; width: 1px; height: 20px; background: var(--quiet) }
+    .half { height: 12px }
+    .quarter { height: 8px }
+    span { position: absolute; top: 20px; padding-left: 4px; color: var(--quiet); font-size: var(--text-xs); font-weight: 600; line-height: 16px }
+    i { position: absolute; bottom: 0; height: 32px }
+    .taken { background: repeating-linear-gradient(-45deg, var(--line-strong) 0 2px, transparent 2px 6px); opacity: .7 }
+    .chosen { border-radius: 4px; background: var(--accent); transition: left var(--base) var(--ease), width var(--base) var(--ease) }`,
 })
 export class Ruler {
   /** Minutes since midnight. */
   readonly from = input.required<number>();
   readonly to = input.required<number>();
   readonly marks = input<Mark[]>([]);
-  readonly vertical = input(false);
-  /** Pixels per 15 minutes on the vertical ruler. The horizontal one always fits its container. */
-  readonly step = input(20);
 
-  private readonly steps = computed(() => Math.max(1, (this.to() - this.from()) / 15));
-  private readonly unit = computed(() => (this.vertical() ? this.step() : 342 / this.steps()));
-  protected readonly length = computed(() => this.steps() * this.unit());
-  protected readonly view = computed(() => (this.vertical() ? `0 0 96 ${this.length()}` : '0 0 342 96'));
   protected readonly ticks = computed(() =>
-    Array.from({ length: Math.ceil(this.steps()) }, (_, i) => {
-      const minute = (this.from() + i * 15) % 60;
-      return {
-        at: i * this.unit(),
-        size: minute === 0 ? 30 : minute === 30 ? 20 : 12,
-        hour: minute === 0 ? (this.from() + i * 15) / 60 : null,
-      };
-      // On a long day the quarters would run together, so only half hours are drawn.
-    }).filter((tick) => this.vertical() || this.unit() >= 12 || tick.size > 12));
+    Array.from({ length: Math.max(0, Math.ceil((this.to() - this.from()) / 15) - 1) }, (_, i) => this.from() + (i + 1) * 15));
+  protected readonly hours = computed(() => [this.from(), ...this.ticks()].filter((minute) => minute % 60 === 0));
 
-  protected clip(mark: Mark) {
-    const start = Math.max(mark.start, this.from());
-    const end = Math.min(mark.end, this.to());
-    return end > start ? { at: ((start - this.from()) / 15) * this.unit(), size: ((end - start) / 15) * this.unit() } : null;
+  protected at(minute: number): number {
+    return ((Math.min(Math.max(minute, this.from()), this.to()) - this.from()) / (this.to() - this.from())) * 100;
   }
 }

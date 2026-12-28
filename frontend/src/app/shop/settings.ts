@@ -1,7 +1,9 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom, Observable } from 'rxjs';
-import { OwnerHeader } from '../account/owner-header';
+import { Icon } from '../../ui/icon';
+import { OwnerShell } from '../account/owner-shell';
+import { phoneText, toneOf } from '../agenda/day';
 import { t } from '../shared/language';
 import { parsePrice, price } from '../shared/money';
 import { problemCode, problemText } from '../shared/problem';
@@ -13,90 +15,115 @@ type Section = 'profile' | 'services' | 'hours';
 
 @Component({
   selector: 'nr-settings',
-  imports: [FormsModule, OwnerHeader],
+  imports: [FormsModule, Icon, OwnerShell],
   template: `
-    <nr-owner-header [shop]="shop()?.profile?.name" />
-    <main class="wide">
-      <h1>{{ shop() ? t().settings.title : t().settings.newTitle }}</h1>
-      @if (loadProblem()) { <p class="problem" role="alert">{{ loadProblem() }}</p> }
-      @if (ready()) {
-        <section aria-labelledby="profile-title">
-          <h2 id="profile-title">{{ t().settings.shop }}</h2>
+    <nr-owner-shell class="with-tools" [shop]="shop()?.profile">
+      <div class="page">
+        <h1>{{ shop() ? t().settings.title : t().settings.newTitle }}</h1>
+        @if (loadProblem()) { <p class="alert" role="alert"><ui-icon name="warning" />{{ loadProblem() }}</p> }
+        @if (ready()) {
+          <section class="card" aria-labelledby="profile-title">
+            <header><h2 id="profile-title">{{ t().settings.shop }}</h2>
+              @if (shop(); as current) { <p class="quiet small">{{ t().settings.link }} <a [href]="link(current)">{{ link(current) }}</a></p> }</header>
+            <form class="pairs" (ngSubmit)="saveProfile()">
+              <label class="field">{{ t().settings.name }} <input class="input" name="name" [(ngModel)]="profile.name" (ngModelChange)="nameChanged()" required maxlength="80"></label>
+              <label class="field">{{ t().settings.address }} <input class="input" name="slug" [(ngModel)]="profile.slug" (ngModelChange)="slugTouched = true" required maxlength="40" autocapitalize="off" spellcheck="false"></label>
+              <label class="field">{{ t().settings.phone }} <input class="input" name="phone" type="tel" [(ngModel)]="profile.phone" required [placeholder]="t().book.phoneExample"></label>
+              <label class="field">{{ t().settings.city }} <input class="input" name="city" [(ngModel)]="profile.city" required maxlength="80"></label>
+              @if (problem('profile'); as text) { <p class="alert" role="alert"><ui-icon name="warning" />{{ text }}</p> }
+              <div class="end"><button class="btn" [disabled]="busy()">{{ shop() ? t().settings.saveShop : t().settings.createShop }}</button>
+                <p class="said" role="status">{{ said('profile') }}</p></div>
+            </form>
+          </section>
+
           @if (shop(); as current) {
-            <p>{{ t().settings.link }} <a [href]="link(current)">{{ link(current) }}</a></p>
-          }
-          <form class="pairs" (ngSubmit)="saveProfile()">
-            <label>{{ t().settings.name }} <input name="name" [(ngModel)]="profile.name" (ngModelChange)="nameChanged()" required maxlength="80"></label>
-            <label>{{ t().settings.address }} <input name="slug" [(ngModel)]="profile.slug" (ngModelChange)="slugTouched = true" required maxlength="40" autocapitalize="off" spellcheck="false"></label>
-            <label>{{ t().settings.phone }} <input name="phone" type="tel" [(ngModel)]="profile.phone" required></label>
-            <label>{{ t().settings.city }} <input name="city" [(ngModel)]="profile.city" required maxlength="80"></label>
-            <div class="end"><button class="btn" [disabled]="busy()">{{ shop() ? t().settings.saveShop : t().settings.createShop }}</button>
-              <p role="status">{{ said('profile') }}</p></div>
-          </form>
-          @if (problem('profile'); as text) { <p class="problem" role="alert">{{ text }}</p> }
-        </section>
-
-        @if (shop(); as current) {
-          <section aria-labelledby="services-title">
-            <h2 id="services-title">{{ t().settings.services }}</h2>
-            <ul>
-              @for (service of current.services; track service.id) {
-                <li class="row"><strong>{{ service.name }}</strong><span>{{ duration(service.durationMinutes) }}</span><span>{{ price(service.priceCents) }}</span>
-                  <button type="button" class="link" [disabled]="busy()" [attr.aria-label]="t().settings.removeOne(service.name)" (click)="remove(service.id)">{{ t().settings.remove }}</button></li>
-              } @empty { <li>{{ t().settings.noServices }}</li> }
-            </ul>
-            <form (ngSubmit)="addService()">
-              <label>{{ t().settings.service }} <input name="service" [(ngModel)]="service.name" required maxlength="80"></label>
-              <label>{{ t().settings.duration }} <select name="duration" [(ngModel)]="service.minutes">
-                @for (option of durations; track option) { <option [ngValue]="option">{{ duration(option) }}</option> }
-              </select></label>
-              <label>{{ t().settings.price }} <input name="price" inputmode="decimal" [(ngModel)]="service.price" required [placeholder]="t().settings.priceExample"></label>
-              <div class="end"><button class="btn" [disabled]="busy()">{{ t().settings.add }}</button><p role="status">{{ said('services') }}</p></div>
-            </form>
-            @if (problem('services'); as text) { <p class="problem" role="alert">{{ text }}</p> }
-          </section>
-
-          <section aria-labelledby="hours-title">
-            <h2 id="hours-title">{{ t().settings.hours }}</h2>
-            <form class="hours" (ngSubmit)="saveHours()">
-              @for (day of days; track day.day) {
-                <fieldset>
-                  <legend class="sr">{{ t().weekdays[day.day] }}</legend>
-                  <label class="check"><input type="checkbox" [name]="day.day + 'open'" [(ngModel)]="day.open"> {{ t().weekdays[day.day] }}</label>
-                  @if (day.open) {
-                    <span class="times"><select [name]="day.day + 'opens'" [(ngModel)]="day.opens" [attr.aria-label]="t().settings.opens">@for (time of times(day.opens); track time) { <option>{{ time }}</option> }</select> {{ t().settings.to }}
-                      <select [name]="day.day + 'closes'" [(ngModel)]="day.closes" [attr.aria-label]="t().settings.closes">@for (time of times(day.closes); track time) { <option>{{ time }}</option> }</select></span>
-                    <label class="check"><input type="checkbox" [name]="day.day + 'break'" [(ngModel)]="day.hasBreak"> {{ t().settings.break }}</label>
-                    @if (day.hasBreak) {
-                      <span class="times"><select [name]="day.day + 'bs'" [(ngModel)]="day.breakStart" [attr.aria-label]="t().settings.breakStart">@for (time of times(day.breakStart); track time) { <option>{{ time }}</option> }</select> {{ t().settings.to }}
-                        <select [name]="day.day + 'be'" [(ngModel)]="day.breakEnd" [attr.aria-label]="t().settings.breakEnd">@for (time of times(day.breakEnd); track time) { <option>{{ time }}</option> }</select></span>
+            <section class="card" aria-labelledby="services-title">
+              <header><h2 id="services-title">{{ t().settings.services }}</h2></header>
+              <ul>
+                @for (service of current.services; track service.id) {
+                  <li>
+                    @if (removing() === service.id) {
+                      <p>{{ t().settings.sureRemove(service.name) }}</p>
+                      <button type="button" class="btn soft" (click)="removing.set('')">{{ t().settings.keep }}</button>
+                      <button type="button" class="btn danger" [disabled]="busy()" (click)="remove(service.id)">{{ t().settings.remove }}</button>
+                    } @else {
+                      <i [style.background]="'var(--tone-' + tone(service.name) + '-bar)'"></i><strong>{{ service.name }}</strong>
+                      <span class="quiet num">{{ duration(service.durationMinutes) }}</span><span class="num price">{{ price(service.priceCents) }}</span>
+                      <button type="button" class="icon-btn" [attr.aria-label]="t().settings.removeOne(service.name)" (click)="removing.set(service.id)"><ui-icon name="trash" /></button>
                     }
-                  } @else { <span>{{ t().settings.closed }}</span> }
-                </fieldset>
-              }
-              <div class="end"><button class="btn" [disabled]="busy()">{{ t().settings.saveHours }}</button><p role="status">{{ said('hours') }}</p></div>
-            </form>
-            @if (problem('hours'); as text) { <p class="problem" role="alert">{{ text }}</p> }
-          </section>
+                  </li>
+                } @empty { <li class="quiet">{{ t().settings.noServices }}</li> }
+              </ul>
+              <form class="add" (ngSubmit)="addService()">
+                <label class="field">{{ t().settings.service }} <input class="input" name="service" [(ngModel)]="service.name" required maxlength="80"></label>
+                <label class="field">{{ t().settings.duration }} <select class="input" name="duration" [(ngModel)]="service.minutes">
+                  @for (option of durations; track option) { <option [ngValue]="option">{{ duration(option) }}</option> }
+                </select></label>
+                <label class="field">{{ t().settings.price }} <input class="input" name="price" inputmode="decimal" [(ngModel)]="service.price" required [placeholder]="t().settings.priceExample"></label>
+                @if (problem('services'); as text) { <p class="alert" role="alert"><ui-icon name="warning" />{{ text }}</p> }
+                <div class="end"><button class="btn" [disabled]="busy()"><ui-icon name="plus" />{{ t().settings.add }}</button><p class="said" role="status">{{ said('services') }}</p></div>
+              </form>
+            </section>
+
+            <section class="card" aria-labelledby="hours-title">
+              <header><h2 id="hours-title">{{ t().settings.hours }}</h2></header>
+              <form (ngSubmit)="saveHours()">
+                @for (day of days; track day.day) {
+                  <fieldset [class.off]="!day.open">
+                    <legend class="sr">{{ t().weekdays[day.day] }}</legend>
+                    <label class="name"><input class="switch" type="checkbox" role="switch" [name]="day.day + 'open'" [(ngModel)]="day.open"> {{ t().weekdays[day.day] }}</label>
+                    @if (day.open) {
+                      <span class="range"><select class="input" [name]="day.day + 'opens'" [(ngModel)]="day.opens" [attr.aria-label]="t().settings.opens">@for (time of times(day.opens); track time) { <option>{{ time }}</option> }</select> <span>{{ t().settings.to }}</span> <select class="input" [name]="day.day + 'closes'" [(ngModel)]="day.closes" [attr.aria-label]="t().settings.closes">@for (time of times(day.closes); track time) { <option>{{ time }}</option> }</select></span>
+                      <label class="name break"><input class="switch" type="checkbox" role="switch" [name]="day.day + 'break'" [(ngModel)]="day.hasBreak"> {{ t().settings.break }}</label>
+                      @if (day.hasBreak) {
+                        <span class="range"><select class="input" [name]="day.day + 'bs'" [(ngModel)]="day.breakStart" [attr.aria-label]="t().settings.breakStart">@for (time of times(day.breakStart); track time) { <option>{{ time }}</option> }</select> <span>{{ t().settings.to }}</span> <select class="input" [name]="day.day + 'be'" [(ngModel)]="day.breakEnd" [attr.aria-label]="t().settings.breakEnd">@for (time of times(day.breakEnd); track time) { <option>{{ time }}</option> }</select></span>
+                      }
+                      <button type="button" class="icon-btn" [attr.aria-label]="t().settings.copyDay(t().weekdays[day.day])" [title]="t().settings.copyDay(t().weekdays[day.day])" (click)="copy(day)"><ui-icon name="copy" /></button>
+                    } @else { <span class="quiet">{{ t().settings.closed }}</span> }
+                  </fieldset>
+                }
+                @if (problem('hours'); as text) { <p class="alert" role="alert"><ui-icon name="warning" />{{ text }}</p> }
+                <div class="end"><button class="btn" [disabled]="busy()">{{ t().settings.saveHours }}</button><p class="said" role="status">{{ said('hours') }}</p></div>
+              </form>
+            </section>
+          }
         }
-      }
-    </main>`,
+      </div>
+    </nr-owner-shell>`,
   styles: `
-    section { display: grid; gap: 20px; max-width: 760px; margin-top: 56px }
-    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px }
-    .pairs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)) }
-    .end { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 16px }
-    ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px }
-    .row { display: grid; grid-template-columns: 1fr 80px 90px auto; align-items: center; gap: 12px; padding: 2px 16px; background: var(--naregua-ruler); border-radius: 8px }
-    .hours { grid-template-columns: 1fr; gap: 6px }
-    fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; min-height: 60px; margin: 0; padding: 6px 16px; border: 0; background: var(--naregua-ruler); border-radius: 8px }
-    fieldset > .check:first-of-type { width: 124px }
-    .check { display: flex; align-items: center; gap: 10px; min-height: 48px }
-    .check input { flex: none; width: 22px; height: 22px; min-height: 0; accent-color: var(--naregua-ink) }
-    .times { display: inline-flex; align-items: center; gap: 8px }
-    .times select { width: 96px; min-height: 48px; padding: 0 10px; border-color: var(--field-border) }
-    .hours .end { margin-top: 14px }
-    @media (max-width: 560px) { .row { grid-template-columns: 1fr auto auto } .row .link { grid-column: 1 / -1; justify-self: start } }`,
+    .page { display: grid; align-content: start; gap: 24px; width: 100%; max-width: 1200px; padding: 20px 0 48px }
+    h1 { font-size: var(--text-xl); line-height: 1.33; min-height: 44px; display: flex; align-items: center }
+    section { padding: 24px }
+    section header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin-bottom: 20px }
+    .pairs, .add { display: grid; gap: 20px }
+    .pairs { grid-template-columns: 1fr 1fr }
+    .add { grid-template-columns: 2fr 1fr 1fr; padding-top: 24px }
+    .alert, .end { grid-column: 1 / -1 }
+    .end { display: flex; flex-wrap: wrap; align-items: center; gap: 16px }
+    .said { color: var(--good); font-size: var(--text-sm); font-weight: 600 }
+    li { display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 8px 0; border-bottom: 1px solid var(--line) }
+    li i { flex: none; width: 12px; height: 12px; border-radius: 50% }
+    li strong, li p { margin-right: auto }
+    .price { min-width: 72px; font-weight: 600; text-align: right }
+    fieldset { display: flex; align-items: center; gap: 24px; min-height: 68px; border-bottom: 1px solid var(--line) }
+    .name { display: flex; align-items: center; gap: 12px; flex: none; width: 152px; min-height: 44px; font-size: var(--text-sm); font-weight: 600; cursor: pointer }
+    .break { width: auto; margin-left: auto; font-weight: 500 }
+    .range { display: flex; align-items: center; gap: 8px; font-size: var(--text-sm) }
+    .range .input { width: 96px; min-height: 44px; padding: 0 28px 0 12px; background-position: right 16px center, right 12px center; font-variant-numeric: tabular-nums }
+    .off .name { color: var(--quiet) }
+    form > .alert, form > .end { margin-top: 20px }
+    .pairs > *, .add > * { margin-top: 0 !important }
+    @media (max-width: 1240px) { fieldset { flex-wrap: wrap; gap: 4px 16px; padding: 12px 0 } .break { margin-left: 0 } fieldset .icon-btn { margin-left: auto } }
+    @media (max-width: 899px) {
+      .page { padding: 12px 0 88px; gap: 16px }
+      section { padding: 20px 16px }
+      .pairs, .add { grid-template-columns: 1fr }
+      li { flex-wrap: wrap; gap: 4px 12px }
+      li p { width: 100% }
+      fieldset .name:not(.break) { width: calc(100% - 64px) }
+      fieldset .icon-btn { order: -1; margin: 0 }
+      fieldset .name:first-of-type { order: -2 }
+    }`,
 })
 export class Settings {
   private readonly shops = inject(Shops);
@@ -117,6 +144,8 @@ export class Settings {
   protected service = { name: '', minutes: 45, price: '' };
   protected days: DayForm[] = toDayForms([]);
   protected slugTouched = false;
+  /** The service waiting for a yes before it leaves. */
+  protected readonly removing = signal('');
 
   constructor() {
     void this.load();
@@ -134,6 +163,15 @@ export class Settings {
 
   protected link(shop: Shop): string {
     return `${location.origin}/b/${shop.profile.slug}`;
+  }
+
+  protected tone(service: string): number {
+    return toneOf(service, this.shop()!.services);
+  }
+
+  protected copy(from: DayForm) {
+    this.days = this.days.map((day) => (day.open ? { ...from, day: day.day } : day));
+    this.message.set({ section: 'hours', text: () => t().settings.copied, failed: false });
   }
 
   protected nameChanged() {
@@ -168,7 +206,7 @@ export class Settings {
     try {
       const shop = await firstValueFrom(this.shops.mine());
       this.shop.set(shop);
-      this.profile = { ...shop.profile };
+      this.profile = { ...shop.profile, phone: phoneText(shop.profile.phone) };
       this.days = toDayForms(shop.hours);
       this.ready.set(true);
     } catch (error) {

@@ -1,15 +1,16 @@
 import { Mark } from '../shared/ruler';
-import { addDays, LocalDate, LocalTime, minutes, weekday } from '../shared/time';
+import { datesFrom, LocalDate, LocalTime, minutes, weekday } from '../shared/time';
 import { Period } from '../shop/shop';
 
 /** The API opens bookings 60 days ahead. */
-const DAYS_AHEAD = 60;
-const DAYS_SHOWN = 14;
+export const DAYS_AHEAD = 60;
+
+export function isOpen(date: LocalDate, hours: Period[]): boolean {
+  return hours.some((period) => period.day === weekday(date));
+}
 
 export function openDays(today: LocalDate, hours: Period[]): LocalDate[] {
-  const open = new Set(hours.map((period) => period.day));
-  return Array.from({ length: DAYS_AHEAD + 1 }, (_, i) => addDays(today, i))
-    .filter((date) => open.has(weekday(date))).slice(0, DAYS_SHOWN);
+  return datesFrom(today, DAYS_AHEAD + 1).filter((date) => isOpen(date, hours));
 }
 
 export function byPartOfDay(times: LocalTime[]): { name: 'morning' | 'afternoon' | 'evening'; times: LocalTime[] }[] {
@@ -38,4 +39,16 @@ export function rulerFor(date: LocalDate, hours: Period[], free: LocalTime[], se
   }
   marks.push({ start: at, end: at + serviceMinutes, kind: 'chosen' });
   return { from, to, marks };
+}
+
+/** A calendar file for the phone's own agenda. The time zone goes along, so a trip doesn't move the haircut. */
+export function calendarFile(booking: { id: string; shop: string; service: string; startsAt: string; endsAt: string }, timeZone: string): string {
+  const stamp = (value: string) => value.replace(/[-:]/g, '').slice(0, 15).padEnd(15, '0');
+  const text = (value: string) => value.replace(/([\\,;])/g, '\\$1').replace(/\s+/g, ' ');
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Na Regua//EN', 'BEGIN:VEVENT', `UID:${booking.id}@na-regua`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`,
+    `DTSTART;TZID=${timeZone}:${stamp(booking.startsAt)}`, `DTEND;TZID=${timeZone}:${stamp(booking.endsAt)}`,
+    `SUMMARY:${text(`${booking.service}, ${booking.shop}`)}`, 'END:VEVENT', 'END:VCALENDAR', '',
+  ].join('\r\n');
 }

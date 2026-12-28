@@ -1,4 +1,4 @@
-import { byPartOfDay, openDays, rulerFor } from './calendar';
+import { byPartOfDay, calendarFile, openDays, rulerFor } from './calendar';
 import { addDays, duration, longDate, nowIn, weekday } from '../shared/time';
 import { parsePrice, price } from '../shared/money';
 import { firstLanguage, language } from '../shared/language';
@@ -36,6 +36,15 @@ describe('calendar', () => {
       { name: 'morning', times: ['09:00'] },
       { name: 'afternoon', times: ['12:00', '17:45'] },
     ]);
+  });
+});
+
+describe('calendar file', () => {
+  it('keeps the wall clock and the zone of the shop, and escapes what the format reserves', () => {
+    const file = calendarFile({ id: 'a1', shop: 'Navalha, Centro', service: 'Corte', startsAt: '2027-01-04T10:15:00', endsAt: '2027-01-04T11:00:00' }, 'America/Sao_Paulo');
+
+    expect(file).toContain('DTSTART;TZID=America/Sao_Paulo:20270104T101500\r\n');
+    expect(file).toContain('SUMMARY:Corte\\, Navalha\\, Centro\r\n');
   });
 });
 

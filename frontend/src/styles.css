@@ -1,48 +1,43 @@
-/* Same names as the variables in the Figma file. */
+/* Na Régua's own colors. The names say what a color is for, and are the same in the Figma file. */
 :root {
-  --naregua-bg: #cfe3f7; --naregua-ink: #12263f; --naregua-ruler: #fff; --naregua-taken: #9fb9d3; --naregua-chosen: #c8321f;
-  --primary: #111113; --soft: #f4f4f2; --hover: #eaf2fa; --field-border: #5b7088;
-  --edge: clamp(24px, 4.45vw, 64px);
+  --page: light-dark(#f4f7fb, #0a121d);
+  --surface: light-dark(#fff, #111c2a);
+  --raised: light-dark(#fff, #22334a);
+  --sunken: light-dark(#e9eff6, #1a2838);
+  --field: light-dark(#fff, #0d1723);
+  --line: light-dark(#dbe4ee, #233449);
+  --line-strong: light-dark(#73869c, #71869f);
+  --text: light-dark(#0f1f33, #eaf1f9);
+  --quiet: light-dark(#4d5f75, #a5b6ca);
+  --accent: light-dark(#12263f, #cfe3f7);
+  --accent-hover: light-dark(#24405f, #e6f1fc);
+  --on-accent: light-dark(#fff, #0f1f33);
+  --accent-soft: light-dark(#dcebfa, #1b3450);
+  --on-accent-soft: light-dark(#12263f, #dcebfa);
+  --focus: light-dark(#1f6fc4, #7db8f5);
+  --danger: light-dark(#c02a18, #ff8f7e);
+  --on-danger: light-dark(#fff, #2c0904);
+  --danger-soft: light-dark(#fde8e4, #431b15);
+  --on-danger-soft: light-dark(#8a1d10, #ffc9c0);
+  --good: light-dark(#0f6b3c, #6ddaa0);
+  --good-soft: light-dark(#dcf5e7, #12382a);
+  --now: light-dark(#d4321d, #ff7a66);
+
+  /* One tone for each service, so the owner tells them apart at a glance. The name is always written too. */
+  --tone-1: light-dark(#d9e9fb, #18375b); --tone-1-ink: light-dark(#163f72, #d3e6fd); --tone-1-bar: #3f8be0;
+  --tone-2: light-dark(#cdf1e8, #12413a); --tone-2-ink: light-dark(#0c5145, #baf1e4); --tone-2-bar: #14a38b;
+  --tone-3: light-dark(#e9e3fe, #342a5e); --tone-3-ink: light-dark(#4a3196, #e0d7ff); --tone-3-bar: #8a6df0;
+  --tone-4: light-dark(#fcebc6, #463413); --tone-4-ink: light-dark(#6b4705, #ffe3aa); --tone-4-bar: #dc9a16;
+  --tone-5: light-dark(#fde2e8, #4d2231); --tone-5-ink: light-dark(#852040, #ffd2dc); --tone-5-bar: #e0567a;
 }
-* { box-sizing: border-box; min-width: 0 }
-html { color-scheme: light; -webkit-text-size-adjust: 100% }
-body { margin: 0; background: var(--naregua-bg); color: var(--naregua-ink); font: 400 16px/1.5 "Host Grotesk", system-ui, sans-serif }
-h1, h2, h3, p { margin: 0 }
-h1, h2, h3, strong { font-weight: 500 }
-h1 { font-size: 38px; line-height: 1.06; letter-spacing: -.03em; text-wrap: balance; outline: 0 }
-h2 { font-size: 23px; line-height: 1.2; letter-spacing: -.015em }
-h3 { font-size: 16px }
-a { color: inherit; text-underline-offset: 3px }
-:focus-visible { outline: 3px solid var(--naregua-ink); outline-offset: 2px }
-.lead { font-size: 19px; line-height: 1.42 }
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 
-.top { display: flex; align-items: center; justify-content: space-between; gap: 16px }
-/* A field for bots. People never see it or reach it with the keyboard. */
-.trap { position: absolute; left: -9999px; width: 1px; min-height: 0; height: 1px; padding: 0; border: 0 }
+/* The barber's pole, in the only place where decoration lives. */
+.pole { background: repeating-linear-gradient(-45deg, #12263f 0 24px, #fff 24px 32px, #c8321f 32px 56px, #fff 56px 64px) }
 
-.phone { display: grid; gap: 24px; align-content: start; max-width: 438px; min-height: 100dvh; margin-inline: auto; padding: 28px 24px 32px }
-.wide { max-width: 1440px; margin-inline: auto; padding: 28px var(--edge) 64px }
-.wide h1 { font-size: clamp(38px, 4.75vw, 68px) }
-.wide h2 { font-size: clamp(23px, 2.1vw, 30px) }
+.center { width: min(100% - 48px, 1120px); margin-inline: auto }
+@media (max-width: 560px) { .center { width: calc(100% - 32px) } }
 
-.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 51px; padding: 0 26px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font: 500 16px/1.3 "Host Grotesk", system-ui, sans-serif; text-align: center; text-decoration: none; cursor: pointer; transition: background-color .1s ease-out }
-.btn:hover { background: #3c3c3e }
-.btn.second { background: var(--soft); color: var(--primary) }
-.btn.second:hover { background: #dededc }
-.btn.danger { background: var(--naregua-chosen) }
-.btn:disabled { opacity: .55; cursor: default }
-.link { justify-self: start; display: inline-flex; align-items: center; min-height: 48px; padding: 0; border: 0; background: none; color: inherit; font: 500 16px/1.3 "Host Grotesk", system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
-
-.pick { min-height: 48px; padding: 0; border: 0; border-radius: 8px; background: var(--naregua-ruler); color: inherit; font: inherit; cursor: pointer; transition: background-color .15s ease-out, color .15s ease-out }
-.pick:hover { background: var(--hover) }
-.pick[aria-pressed=true] { background: var(--naregua-ink); color: #fff }
-.hour { font-weight: 500 }
-
-label { display: grid; gap: 8px; font-weight: 500 }
-input, select { width: 100%; min-height: 56px; padding: 0 16px; border: 1px solid var(--field-border); border-radius: 8px; background: var(--naregua-ruler); color: inherit; font: 400 18px/1.3 "Host Grotesk", system-ui, sans-serif }
-input::placeholder { color: #5b7088; opacity: 1 }
-.fields { display: grid; gap: 24px }
-.problem { padding: 14px 16px; border-radius: 8px; background: var(--naregua-chosen); color: #fff; font-weight: 500 }
-
-@media (prefers-reduced-motion: reduce) { * { transition: none !important } }
+/* Customer pages */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0 }
+.solo { display: grid; gap: 24px; width: min(100% - 32px, 480px); margin: 8vh auto 48px; padding: 32px }
+@media (max-width: 560px) { .solo { margin-top: 16px; padding: 24px 20px } }

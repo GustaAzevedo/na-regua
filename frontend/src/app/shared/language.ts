@@ -1,4 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
+import { Icon } from '../../ui/icon';
 import { TEXTS } from './texts';
 
 export type Language = keyof typeof TEXTS;
@@ -26,12 +27,18 @@ export const locale = computed(() => (language() === 'pt' ? 'pt-BR' : 'en-US'));
 
 @Component({
   selector: 'nr-language',
+  imports: [Icon],
   template: `
+    <ui-icon name="globe" />
     <select [attr.aria-label]="t().language" (change)="choose($event)">
       @for (option of options; track option) { <option [value]="option" [attr.lang]="option" [selected]="option === language()">{{ names[option] }}</option> }
     </select>`,
   styles: `
-    select { width: auto; field-sizing: content; min-height: 48px; padding: 0; border: 0; background: none; font: 500 16px/1.3 "Host Grotesk", system-ui, sans-serif; cursor: pointer }`,
+    :host { position: relative; display: inline-flex; align-items: center }
+    ui-icon { position: absolute; left: 12px; pointer-events: none }
+    select { appearance: none; field-sizing: content; min-height: 44px; padding: 0 12px 0 40px; border: 0; border-radius: var(--radius); background: none; font-size: var(--text-sm); font-weight: 600; cursor: pointer; transition: background-color var(--fast) }
+    select:hover { background-color: var(--sunken) }
+    option { background: var(--surface); color: var(--text) }`,
 })
 export class LanguagePicker {
   protected readonly t = t;

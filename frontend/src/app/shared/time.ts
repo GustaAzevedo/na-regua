@@ -19,6 +19,31 @@ export function weekday(date: LocalDate): Weekday {
   return WEEKDAYS[(utc(date).getUTCDay() + 6) % 7]!;
 }
 
+/** Weeks start on Sunday, as calendars do in Brazil and in the United States. */
+export function startOfWeek(date: LocalDate): LocalDate {
+  return addDays(date, -utc(date).getUTCDay());
+}
+
+/** The same day of another month, or its last day when that month is shorter. */
+export function addMonths(date: LocalDate, months: number): LocalDate {
+  const moved = utc(`${date.slice(0, 7)}-01`);
+  moved.setUTCMonth(moved.getUTCMonth() + months + 1, 0);
+  moved.setUTCDate(Math.min(moved.getUTCDate(), dayNumber(date)));
+  return moved.toISOString().slice(0, 10);
+}
+
+export function datesFrom(first: LocalDate, count: number): LocalDate[] {
+  return Array.from({ length: count }, (_, i) => addDays(first, i));
+}
+
+/** The month in whole weeks, with the days of the neighbors that complete them. */
+export function monthWeeks(date: LocalDate): LocalDate[][] {
+  const month = date.slice(0, 7);
+  const weeks: LocalDate[][] = [];
+  for (let day = startOfWeek(`${month}-01`); day.slice(0, 7) <= month; day = addDays(day, 7)) weeks.push(datesFrom(day, 7));
+  return weeks;
+}
+
 /** Date and time on the shop's wall clock. */
 export function nowIn(timeZone: string, now = new Date()): { date: LocalDate; time: LocalTime } {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -45,6 +70,26 @@ export function longDate(date: LocalDate): string {
   if (language() === 'en') return format(date, { weekday: 'long', day: 'numeric', month: 'long' });
   const day = format(date, { weekday: 'long' }).replace('-feira', '');
   return `${day[0]!.toUpperCase()}${day.slice(1)}, ${format(date, { day: 'numeric', month: 'long' })}`;
+}
+
+/** "January 2027" or "Janeiro de 2027" */
+export function monthTitle(date: LocalDate): string {
+  const text = format(date, { month: 'long', year: 'numeric' });
+  return `${text[0]!.toUpperCase()}${text.slice(1)}`;
+}
+
+/** "Jan 6" or "6 de jan." */
+export function shortDate(date: LocalDate): string {
+  return format(date, { day: 'numeric', month: 'short' });
+}
+
+export function weekdayName(date: LocalDate, size: 'narrow' | 'long'): string {
+  return format(date, { weekday: size });
+}
+
+/** 555 becomes "09:15". */
+export function clock(total: number): LocalTime {
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
 export function shortWeekday(date: LocalDate): string {

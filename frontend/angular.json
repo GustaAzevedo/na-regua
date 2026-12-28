@@ -18,6 +18,9 @@
             "styles": [
               "@fontsource/host-grotesk/latin-400.css",
               "@fontsource/host-grotesk/latin-500.css",
+              "@fontsource/host-grotesk/latin-600.css",
+              "@fontsource/host-grotesk/latin-700.css",
+              "src/ui/foundation.css",
               "src/styles.css"
             ]
           },

@@ -1,186 +1,211 @@
-import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { OwnerHeader } from '../account/owner-header';
+import { DatePicker } from '../../ui/date-picker';
+import { Icon } from '../../ui/icon';
+import { OwnerShell } from '../account/owner-shell';
 import { t } from '../shared/language';
-import { price } from '../shared/money';
 import { problemCode, problemText } from '../shared/problem';
-import { Mark, Ruler } from '../shared/ruler';
-import { addDays, duration, LocalDate, longDate, minutes, nowIn, shortTime } from '../shared/time';
+import { wideScreen } from '../shared/screen';
+import { addDays, addMonths, datesFrom, LocalDate, longDate, monthTitle, monthWeeks, nowIn, shortDate, shortTime, startOfWeek } from '../shared/time';
 import { Shop } from '../shop/shop';
 import { Shops } from '../shop/shops';
-import { Appointment, Day, dayRange, Days, endOf, nextUp, startOf } from './day';
+import { BookingPanel, Subject } from './booking-panel';
+import { Appointment, dateOf, Days, freeStarts, initials, nextUp, Now, started } from './day';
+import { MonthGrid } from './month-grid';
+import { Slot, TimeGrid } from './time-grid';
 
-/** 15 minutes. Leaves at least 24 px to tap on the shortest appointment. */
-const STEP = 28;
+const VIEWS = ['day', 'week', 'month'] as const;
+type View = (typeof VIEWS)[number];
 
 @Component({
   selector: 'nr-agenda',
-  imports: [OwnerHeader, Ruler],
+  imports: [BookingPanel, DatePicker, Icon, MonthGrid, OwnerShell, TimeGrid],
   template: `
-    <nr-owner-header [shop]="shop()?.profile?.name" />
-    <main class="wide">
-      @if (day(); as current) {
-        <h1 aria-live="polite">{{ longDate(current.date) }}</h1>
-        <div class="actions">
-          <button type="button" class="btn second" (click)="move(-1)">{{ t().agenda.previous }}</button>
-          <button type="button" class="btn second" (click)="load(null)">{{ t().agenda.today }}</button>
-          <button type="button" class="btn second" (click)="move(1)">{{ t().agenda.next }}</button>
+    <nr-owner-shell [shop]="shop()?.profile">
+      <ng-container side>
+        @if (now(); as now) {
+          <ui-date-picker [value]="day()" (valueChange)="go({ date: $event })" [today]="now.date" [busy]="busyDays()" />
+          @if (upNext(); as one) {
+            <button type="button" class="next" (click)="subject.set({ one })">
+              <span class="pill">{{ started(one, now) ? t().agenda.now : t().agenda.upNext }}</span>
+              <span class="avatar" aria-hidden="true">{{ initials(one.customerName) }}</span>
+              <span><strong>{{ one.customerName }}</strong><br><span class="quiet num">{{ shortTime(one.startsAt) }}, {{ one.service }}</span></span>
+            </button>
+          }
+        }
+      </ng-container>
+
+      <header>
+        <h1 aria-live="polite">{{ title() }}</h1>
+        <div class="moves" [class.lone]="view() === 'day'">
+          <button type="button" class="btn soft" (click)="go({ date: undefined })">{{ t().agenda.today }}</button>
+          <button type="button" class="icon-btn" [attr.aria-label]="t().agenda.previous[view()]" (click)="step(-1)"><ui-icon name="chevronLeft" /></button>
+          <button type="button" class="icon-btn" [attr.aria-label]="t().agenda.next[view()]" (click)="step(1)"><ui-icon name="chevronRight" /></button>
         </div>
+        <div class="segmented" role="group" [attr.aria-label]="t().agenda.view">
+          @for (option of views(); track option) { <button type="button" [attr.aria-pressed]="option === view()" (click)="go({ view: option })">{{ t().agenda.views[option] }}</button> }
+        </div>
+        <button type="button" class="btn new" [disabled]="!shop()?.services?.length" (click)="create()"><ui-icon name="plus" /><span>{{ t().agenda.new }}</span></button>
+      </header>
+      @if (problem()) { <p class="alert" role="alert"><ui-icon name="warning" />{{ problem() }}</p> }
+
+      @if (now() && view() === 'day') {
+        <ui-date-picker class="strip" [compact]="true" [value]="day()" (valueChange)="go({ date: $event })" [today]="now()!.date" [busy]="busyDays()" />
       }
-      @if (problem()) { <p class="problem" role="alert">{{ problem() }}</p> }
-      @if (day() && range(); as r) {
-        <div class="board">
-          <aside aria-live="polite">
-            @if (selected(); as one) {
-              <p><strong>{{ label(one) }}</strong></p>
-              <h2>{{ one.customerName }}, {{ shortTime(one.startsAt) }}</h2>
-              <p>{{ one.service }}, {{ duration(endOf(one) - startOf(one)) }}, {{ price(one.priceCents) }}<br>
-                <a [href]="'tel:' + one.customerPhone">{{ phone(one.customerPhone) }}</a></p>
-              @if (one.status === 'BOOKED') {
-                <div class="actions">
-                  <button type="button" class="btn" [disabled]="busy() || !started(one)" (click)="complete(one)">{{ t().agenda.complete }}</button>
-                  @if (confirming()) {
-                    <button type="button" class="btn danger" [disabled]="busy()" (click)="cancel(one)">{{ t().agenda.confirm }}</button>
-                    <button type="button" class="btn second" #keep (click)="ask(false)">{{ t().agenda.keep }}</button>
-                  } @else { <button type="button" class="btn second" #cancelButton (click)="ask(true)">{{ t().agenda.cancel }}</button> }
-                </div>
-                @if (!started(one)) { <p>{{ t().agenda.from(shortTime(one.startsAt)) }}</p> }
-              }
+      <div class="card board">
+        @if (shop() && now() && loaded()) {
+          @if (view() === 'month') {
+            <nr-month-grid [shop]="shop()!" [date]="day()" [appointments]="active()" [now]="now()!" (opened)="go({ view: 'day', date: $event })" />
+          } @else {
+            @if (!shop()!.hours.length) {
+              <div class="empty"><ui-icon name="clock" /><h2>{{ t().agenda.setUp }}</h2><p class="quiet">{{ t().agenda.setUpAbout }}</p><button type="button" class="btn" (click)="settings()">{{ t().menu.settings }}</button></div>
             } @else {
-              <h2>{{ t().agenda.none }}</h2>
-              <p>{{ t().agenda.noneAbout }}</p>
+              <nr-time-grid [shop]="shop()!" [days]="days()" [appointments]="active()" [now]="now()!" (picked)="subject.set({ one: $event })"
+                            (opened)="go({ view: 'day', date: $event })" (created)="create($event)" (moved)="subject.set({ one: $event.one, moveTo: $event })" />
             }
-          </aside>
-          <div class="day">
-            <nr-ruler [vertical]="true" [from]="r.from" [to]="r.to" [step]="step" [marks]="marks()" />
-            <ul [style.height.px]="((r.to - r.from) / 15) * step">
-              @for (one of active(); track one.id) {
-                <li [style.top.px]="((startOf(one) - r.from) / 15) * step" [style.height.px]="((endOf(one) - startOf(one)) / 15) * step">
-                  <button type="button" [attr.aria-pressed]="one.id === selected()?.id" [class.done]="one.status === 'COMPLETED'" (click)="select(one)">
-                    <span>{{ shortTime(one.startsAt) }}</span> {{ one.customerName }}, {{ one.service.toLowerCase() }}{{ one.status === 'COMPLETED' ? t().agenda.doneMark : '' }}</button>
-                </li>
-              }
-            </ul>
-          </div>
-        </div>
+          }
+        } @else if (!problem()) { <div class="bones">@for (i of [1, 2, 3, 4, 5]; track i) { <div class="bone"></div> }</div> }
+      </div>
+      <p class="toast" role="status">@if (said()) { <span><ui-icon name="check" />{{ said() }}</span> }</p>
+      @if (subject(); as about) {
+        <nr-booking-panel [shop]="shop()!" [now]="now()!" [subject]="about" (closed)="subject.set(null)" (changed)="saved($event)" />
       }
-    </main>`,
+    </nr-owner-shell>`,
   styles: `
-    .actions { display: flex; flex-wrap: wrap; gap: 12px }
-    h1 + .actions { margin-top: 24px }
-    .board { display: grid; grid-template-columns: minmax(0, 732px) minmax(0, 1fr); gap: 40px clamp(32px, 6vw, 84px); margin-top: 32px }
-    .day { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; grid-row: 1 }
-    aside { display: grid; gap: 14px; align-content: start; grid-column: 2; grid-row: 1 }
-    @media (min-width: 861px) { aside { position: sticky; top: 24px; align-self: start } }
-    ul { position: relative; margin: 0; padding: 0; list-style: none }
-    li { position: absolute; inset-inline: 0; padding-block: 2px }
-    li button { width: 100%; height: 100%; padding: 0 16px; border: 0; border-radius: 4px; background: var(--naregua-ruler); color: inherit; font: inherit; font-size: 16px; line-height: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer }
-    li button:hover { background: var(--hover) }
-    li button[aria-pressed=true] { background: var(--naregua-ink); color: var(--naregua-ruler) }
-    li span { display: inline-block; width: 52px }
-    .done:not([aria-pressed=true]) { background: none; box-shadow: inset 0 0 0 1px var(--naregua-taken) }
-    @media (max-width: 560px) { h1 + .actions { gap: 8px } h1 + .actions .btn { flex: 1; padding: 0 10px } }
-    @media (max-width: 860px) { .board { grid-template-columns: minmax(0, 1fr) } aside, .day { grid-column: 1; grid-row: auto } }`,
+    :host { display: block }
+    header { display: flex; align-items: center; gap: 16px; padding: 20px 0 16px }
+    h1 { font-size: var(--text-xl); line-height: 1.33; margin-right: auto }
+    .moves { display: flex; align-items: center; gap: 4px }
+    .board { flex: 1; min-height: 0; display: grid; overflow: hidden }
+    .bones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; padding: 24px }
+    .next { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: center; margin-top: 16px; padding: 16px; border: 0; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-1); font-size: var(--text-sm); line-height: 20px; text-align: left; transition: box-shadow var(--fast) }
+    .next:hover { box-shadow: var(--shadow-2) }
+    .next .pill { grid-column: 1 / -1; justify-self: start }
+    .strip { display: none }
+    .toast { position: fixed; left: 50%; bottom: 32px; z-index: 9; translate: -50% }
+    .toast span { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: var(--radius); background: var(--accent); color: var(--on-accent); font-size: var(--text-sm); font-weight: 600; box-shadow: var(--shadow-3) }
+    @media (max-width: 899px) {
+      header { flex-wrap: wrap; gap: 8px 12px; padding: 12px 0 8px }
+      .segmented { flex: 1; order: 3 }
+      .segmented button { flex: 1 }
+      .strip { display: block; margin-bottom: 8px }
+      .lone .icon-btn { display: none }
+      .new { position: fixed; right: 16px; bottom: 88px; z-index: 5; width: 56px; height: 56px; padding: 0; border-radius: 20px; box-shadow: var(--shadow-3) }
+      .new span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+      .toast { bottom: 96px; width: max-content; max-width: calc(100% - 32px) }
+    }`,
 })
 export class Agenda {
-  private readonly days = inject(Days);
+  /** Both come from the address, so the back button and a refresh keep the place. */
+  readonly viewAsked = input<string>(undefined, { alias: 'view' });
+  readonly dateAsked = input<string>(undefined, { alias: 'date' });
+
+  private readonly api = inject(Days);
   private readonly shops = inject(Shops);
   private readonly router = inject(Router);
-
-  protected readonly shop = signal<Shop | null>(null);
-  protected readonly day = signal<Day | null>(null);
-  protected readonly problem = signal('');
-  protected readonly busy = signal(false);
-  protected readonly confirming = signal(false);
-  private readonly picked = signal<string | null>(null);
-  private readonly now = signal({ date: '', time: '00:00' });
-  private readonly injector = inject(Injector);
-  private readonly keep = viewChild<ElementRef<HTMLElement>>('keep');
-  private readonly cancelButton = viewChild<ElementRef<HTMLElement>>('cancelButton');
   private request = 0;
 
-  protected readonly active = computed(() => this.day()?.appointments.filter((one) => one.status !== 'CANCELED') ?? []);
-  protected readonly range = computed(() => {
-    const day = this.day();
-    return day ? dayRange(day.date, this.shop()?.hours ?? [], this.active()) : null;
+  protected readonly shop = signal<Shop | null>(null);
+  protected readonly now = signal<Now | null>(null);
+  protected readonly loaded = signal<Appointment[] | null>(null);
+  protected readonly problem = signal('');
+  protected readonly subject = signal<Subject | null>(null);
+  protected readonly said = signal('');
+  private readonly wide = wideScreen();
+
+  /** Seven columns don't fit a phone. */
+  protected readonly views = computed<View[]>(() => (this.wide() ? [...VIEWS] : ['day', 'month']));
+  protected readonly view = computed<View>(() => this.views().find((view) => view === this.viewAsked()) ?? (this.wide() ? 'week' : 'day'));
+  protected readonly day = computed<LocalDate>(() => {
+    const asked = this.dateAsked() ?? '';
+    return /^\d{4}-\d\d-\d\d$/.test(asked) && !Number.isNaN(Date.parse(asked)) ? asked : this.now()?.date ?? '';
   });
-  protected readonly selected = computed(() => {
-    const day = this.day();
-    return day ? (this.active().find((one) => one.id === this.picked()) ?? nextUp(day, this.now())) : null;
+  protected readonly days = computed(() => (this.view() === 'week' ? datesFrom(startOfWeek(this.day()), 7) : [this.day()]));
+  /** The day view asks for its week too, to mark the days in the strip. */
+  private readonly period = computed(() => {
+    if (!this.day()) return null;
+    if (this.view() !== 'month') return { first: startOfWeek(this.day()), count: 7 };
+    const weeks = monthWeeks(this.day());
+    return { first: weeks[0]![0]!, count: weeks.length * 7 };
+  }, { equal: (a, b) => a?.first === b?.first && a?.count === b?.count });
+
+  private readonly everyone = computed(() => (this.loaded() ?? []).filter((one) => one.status !== 'CANCELED'));
+  protected readonly active = computed(() => (this.view() === 'month' ? this.everyone() : this.everyone().filter((one) => this.days().includes(dateOf(one)))));
+  protected readonly busyDays = computed(() => new Set(this.everyone().map(dateOf)));
+  protected readonly upNext = computed(() => {
+    const now = this.now();
+    return now ? nextUp({ date: now.date, appointments: this.everyone().filter((one) => dateOf(one) === now.date) }, now) : null;
   });
-  protected readonly marks = computed<Mark[]>(() => this.active().map((one) => (
-    { start: startOf(one), end: endOf(one), kind: one.id === this.selected()?.id ? 'chosen' : 'taken' })));
+  protected readonly title = computed(() => {
+    if (!this.day()) return t().titles.agenda;
+    if (this.view() === 'month') return monthTitle(this.day());
+    if (this.view() === 'day') return longDate(this.day());
+    return t().agenda.weekOf(shortDate(this.days()[0]!), shortDate(this.days()[6]!));
+  });
 
   protected readonly t = t;
-  protected readonly step = STEP;
-  protected readonly startOf = startOf;
-  protected readonly endOf = endOf;
+  protected readonly started = started;
+  protected readonly initials = initials;
   protected readonly shortTime = shortTime;
-  protected readonly longDate = longDate;
-  protected readonly duration = duration;
-  protected readonly price = price;
 
   constructor() {
     void this.start();
+    effect(() => {
+      const period = this.period();
+      if (period && this.shop()) untracked(() => { this.loaded.set(null); void this.load(); });
+    });
     // New bookings show up without reloading the page.
     const timer = setInterval(() => {
-      if (!document.hidden && !this.busy() && this.day()) void this.load(this.day()!.date, true);
+      if (!document.hidden && this.shop()) void this.load();
     }, 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
   }
 
-  protected label(one: Appointment): string {
-    if (one.status === 'COMPLETED') return t().agenda.done;
+  protected go(to: { view?: View; date?: LocalDate }) {
+    return this.router.navigate([], { queryParams: to, queryParamsHandling: 'merge' });
+  }
+
+  protected step(way: 1 | -1) {
     const day = this.day();
-    if (day && nextUp(day, this.now())?.id !== one.id) return t().agenda.booked;
-    return this.started(one) ? t().agenda.now : t().agenda.upNext;
+    return this.go({ date: this.view() === 'month' ? addMonths(day, way) : addDays(day, this.view() === 'week' ? way * 7 : way) });
   }
 
-  protected started(one: Appointment): boolean {
-    const { date, time } = this.now();
-    const day = one.startsAt.slice(0, 10);
-    return day < date || (day === date && startOf(one) <= minutes(time));
+  /** Without a chosen time, suggests the next free one, from the day on screen on. */
+  protected create(slot?: Slot) {
+    const now = this.now()!;
+    if (slot) return this.subject.set({ one: null, ...slot });
+    const length = this.shop()!.services[0]!.durationMinutes;
+    const first = this.day() < now.date ? now.date : this.day();
+    const suggestions = datesFrom(first, 7).filter((date) => this.covers(date))
+      .map((date) => ({ date, time: freeStarts(date, this.shop()!.hours, this.everyone(), length, now)[0] ?? '' }));
+    this.subject.set({ one: null, ...(suggestions.find((one) => one.time) ?? { date: first, time: '' }) });
   }
 
-  protected phone(digits: string): string {
-    return digits.replace(/^(\d{2})(\d{4,5})(\d{4})$/, '($1) $2-$3');
+  /** Only the days already loaded can be judged. */
+  private covers(date: LocalDate): boolean {
+    const { first, count } = this.period()!;
+    return date >= first && date < addDays(first, count);
   }
 
-  protected ask(open: boolean) {
-    this.confirming.set(open);
-    // The pressed button is replaced, so the focus goes to the safe choice.
-    afterNextRender(() => (open ? this.keep() : this.cancelButton())?.nativeElement.focus(), { injector: this.injector });
+  protected saved(text: string) {
+    this.said.set(text);
+    setTimeout(() => this.said.set(''), 5000);
+    void this.load();
   }
 
-  protected select(one: Appointment) {
-    this.picked.set(one.id);
-    this.confirming.set(false);
+  protected settings() {
+    return this.router.navigateByUrl('/settings');
   }
 
-  protected move(days: number) {
-    return this.load(addDays(this.day()!.date, days));
-  }
-
-  protected complete(one: Appointment) {
-    return this.change(() => firstValueFrom(this.days.complete(one.id)));
-  }
-
-  protected cancel(one: Appointment) {
-    return this.change(() => firstValueFrom(this.days.cancel(one.id)));
-  }
-
-  protected async load(date: LocalDate | null, quiet = false) {
+  private async load() {
     const request = ++this.request;
+    const { first, count } = this.period()!;
     try {
-      const day = await firstValueFrom(this.days.get(date ?? undefined));
+      const { appointments } = await firstValueFrom(this.api.get(first, count));
       if (request !== this.request) return;
       this.now.set(nowIn(this.shop()!.profile.timeZone));
-      if (!quiet) {
-        this.picked.set(null);
-        this.confirming.set(false);
-      }
-      this.day.set(day);
+      this.loaded.set(appointments);
       this.problem.set('');
     } catch (error) {
       if (request === this.request) this.failed(error);
@@ -189,25 +214,12 @@ export class Agenda {
 
   private async start() {
     try {
-      this.shop.set(await firstValueFrom(this.shops.mine()));
-      await this.load(null);
+      const shop = await firstValueFrom(this.shops.mine());
+      this.now.set(nowIn(shop.profile.timeZone));
+      this.shop.set(shop);
     } catch (error) {
-      if (problemCode(error) === 'SHOP_NOT_FOUND') void this.router.navigateByUrl('/settings');
+      if (problemCode(error) === 'SHOP_NOT_FOUND') void this.settings();
       else this.failed(error);
-    }
-  }
-
-  private async change(action: () => Promise<unknown>) {
-    if (this.busy()) return;
-    this.busy.set(true);
-    try {
-      await action();
-      await this.load(this.day()!.date);
-    } catch (error) {
-      await this.load(this.day()!.date);
-      this.failed(error);
-    } finally {
-      this.busy.set(false);
     }
   }
 

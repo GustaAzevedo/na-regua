@@ -1,24 +1,27 @@
 import { afterNextRender, Component, ElementRef, inject, Injector, input, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { t } from '../shared/language';
+import { Icon } from '../../ui/icon';
+import { Brand } from '../shared/brand';
+import { LanguagePicker, t } from '../shared/language';
 import { problemText } from '../shared/problem';
 import { Appointments } from './appointments';
 
 @Component({
   selector: 'nr-cancel',
-  imports: [RouterLink],
+  imports: [Brand, Icon, LanguagePicker, RouterLink],
   template: `
-    <main class="phone">
+    <header class="top center"><nr-brand /><nr-language /></header>
+    <main class="solo card">
       @if (done()) {
         <h1 #title tabindex="-1">{{ t().cancel.done }}</h1>
-        <p class="lead">{{ t().cancel.free }}</p>
-        <a class="btn" routerLink="/">{{ t().cancel.again }}</a>
+        <p class="quiet">{{ t().cancel.free }}</p>
+        <a class="btn large" routerLink="/">{{ t().cancel.again }}</a>
       } @else {
         <h1>{{ t().cancel.title }}</h1>
-        <p class="lead">{{ t().cancel.about }}</p>
-        @if (problem()) { <p class="problem" role="alert">{{ problem() }}</p> }
-        <button type="button" class="btn" [disabled]="busy()" (click)="cancel()">{{ t().cancel.yes }}</button>
+        <p class="quiet">{{ t().cancel.about }}</p>
+        @if (problem()) { <p class="alert" role="alert"><ui-icon name="warning" />{{ problem() }}</p> }
+        <button type="button" class="btn danger large" [disabled]="busy()" (click)="cancel()">{{ t().cancel.yes }}</button>
       }
     </main>`,
 })
